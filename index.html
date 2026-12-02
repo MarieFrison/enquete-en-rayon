@@ -1,0 +1,753 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Enquête en rayon</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Comic+Neue:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: jeu de société d'enquête, mystérieux et feutré, mais lisible pour une classe
+   IDEA: la boîte et le plateau d'un jeu de détective classique : couloirs carrelés, pièces parquetées, dossier scellé à la cire au centre
+   PICTURE: le plateau quadrillé 20×20 avec portes, passages secrets, pions et pièces à conviction ; à l'accueil, l'alignement des suspects devant la toise
+   COLOUR and TYPE: acajou presque noir, carreaux moutarde, parquet brun, cire rouge, laiton ; "Comic Sans MS","Comic Relief","Comic Neue",cursive gravé, Special Elite tapé à la machine, Libre Franklin
+   LAYOUT: plateau carré à gauche, carnet du détective à droite ; empilés sous 1000px */
+:root{--bg:#120d0b;--wood:#4a2a1a;--wood2:#2b170e;--tile:#e2b65a;--tile2:#d3a445;--room:#8a5634;--room2:#7a4a2c;--plq:#f2e6cc;--red:#a8212c;--gold:#d8ab52;--paper:#f4ecd8;--ink:#2a1a12;--mut:#7a6250}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html{color-scheme:dark}
+body{margin:0;background:radial-gradient(ellipse at 50% -20%,#3a2116 0,var(--bg) 65%) fixed;color:#f1e4cc;font:16px/1.5 "Comic Sans MS","Comic Relief","Comic Neue",cursive;overflow-x:clip;min-height:100vh}
+h1,h2,h3,h4{margin:0;line-height:1.1;text-wrap:balance}
+h1{font:800 clamp(34px,6vw,56px)/1 "Comic Sans MS","Comic Relief","Comic Neue",cursive;color:var(--gold);letter-spacing:.02em;text-shadow:0 2px 0 #000}
+h2{font:800 22px/1.15 "Comic Sans MS","Comic Relief","Comic Neue",cursive}
+h3{font:800 21px/1.2 "Comic Sans MS","Comic Relief","Comic Neue",cursive;margin-bottom:10px}
+h4{font:800 14px "Comic Sans MS","Comic Relief","Comic Neue",cursive;margin:12px 0 6px}
+p{margin:0 0 10px}
+.wrap{max-width:1280px;margin:0 auto;padding:clamp(16px,3vw,34px) max(3vw,12px)}
+.kick{font:15px "Comic Sans MS","Comic Relief","Comic Neue",cursive;color:#e7c98c;margin-bottom:8px}
+.lead{max-width:64ch;color:#e6d6bb;font-size:17px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:10px 18px;border:0;border-radius:8px;background:var(--red);color:#fff;font:700 16px "Comic Sans MS","Comic Relief","Comic Neue",cursive;cursor:pointer;margin:4px 6px 4px 0;box-shadow:0 3px 0 #5e1017}
+.btn:hover{filter:brightness(1.1)}
+.btn.ghost{background:transparent;color:inherit;box-shadow:inset 0 0 0 2px currentColor}
+.btn.gold{background:var(--gold);color:var(--ink);box-shadow:0 3px 0 #8a6a2a}
+.btn.full{width:100%;margin-right:0}
+button:focus-visible,input:focus-visible,select:focus-visible,.chip input:focus-visible+span,.lvc input:focus-visible+span{outline:3px solid #fff;outline-offset:2px}
+/* lineup */
+.lineup{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;margin:22px 0 6px;padding:14px 12px 0;border-radius:12px;background:#1d1411 repeating-linear-gradient(to bottom,transparent 0 23px,rgba(216,171,82,.22) 23px 24px);border:1px solid #3d2a1f}
+.lineup figure{margin:0;text-align:center}
+.lineup svg{width:100%;height:auto;display:block}
+.lineup figcaption{background:var(--plq);color:var(--ink);font:700 13px/1.2 "Comic Sans MS","Comic Relief","Comic Neue",cursive;padding:6px 4px;border-top:4px solid var(--c)}
+.lineup figcaption small{display:block;font-weight:400;color:var(--mut);font-size:12px}
+.setup{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:26px;margin-top:22px}
+.box{background:var(--paper);color:var(--ink);border-radius:12px;padding:22px;box-shadow:0 18px 40px rgba(0,0,0,.45)}
+.lvs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:8px 0 4px}
+.lvc input{position:absolute;opacity:0}
+.lvc span{display:block;height:100%;padding:12px 14px;border:2px solid #dccdb0;border-radius:10px;cursor:pointer;background:#fffaf0}
+.lvc b{display:block;font:800 17px "Comic Sans MS","Comic Relief","Comic Neue",cursive}
+.lvc small{color:var(--mut);font-size:13px;line-height:1.35;display:block}
+.lvc input:checked+span{border-color:var(--red);box-shadow:0 0 0 3px rgba(168,33,44,.2)}
+label.f{display:block;font-weight:800;margin:14px 0 6px}
+select,.tr input{font:16px "Comic Sans MS","Comic Relief","Comic Neue",cursive;min-height:44px;border:2px solid #dccdb0;border-radius:8px;padding:6px 10px;background:#fffaf0;color:var(--ink)}
+.tr{display:flex;gap:8px;align-items:center;margin:6px 0}
+.tr input{flex:1 1 40%}.tr select{flex:1 1 45%}
+.dot{width:16px;height:16px;border-radius:50%;background:var(--c);flex:none;display:inline-block;box-shadow:0 0 0 2px #fff,0 0 0 3px rgba(0,0,0,.25)}
+.chk{display:flex;gap:10px;align-items:flex-start;margin-top:14px;font-size:15px}
+.chk input{width:22px;height:22px;flex:none;margin-top:2px}
+.sub{color:var(--mut);font-size:14px}
+.err{color:var(--red);font-weight:700;min-height:1.4em;margin:8px 0 0}
+.rulesbox{background:#1d1411;border:1px solid #3d2a1f;border-radius:12px;padding:20px}
+.rulesbox ol{padding-left:20px;margin:10px 0 0}.rulesbox li{margin-bottom:8px;color:#e6d6bb}
+/* game */
+.top{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:10px;margin-bottom:14px}
+.top h1{font-size:clamp(26px,4vw,40px)}
+.top .btn{min-height:40px;font-size:14px;padding:8px 12px}
+.game{display:grid;grid-template-columns:minmax(0,1fr) 350px;gap:18px;align-items:start}
+.frame{background:linear-gradient(135deg,#5a3320,#2b170e);padding:clamp(6px,1.4vw,14px);border-radius:14px;box-shadow:0 24px 60px rgba(0,0,0,.6),inset 0 0 0 2px #6d4128;max-width:760px;width:100%;margin:0 auto}
+.board{position:relative;display:grid;grid-template-columns:repeat(20,minmax(0,1fr));grid-template-rows:repeat(20,minmax(0,1fr));aspect-ratio:1;background:#3b2216;gap:1px;border:2px solid #1a0e08}
+.c{background:var(--tile);display:grid;place-items:center;position:relative;border:0;padding:0;font:inherit}
+.c:nth-child(odd){background:var(--tile2)}
+.c.db{box-shadow:inset 0 -5px 0 var(--red)}.c.dt{box-shadow:inset 0 5px 0 var(--red)}.c.dl{box-shadow:inset 5px 0 0 var(--red)}.c.dr{box-shadow:inset -5px 0 0 var(--red)}
+.c.st::after{content:"";position:absolute;inset:18%;border-radius:50%;border:2px dashed var(--c);opacity:.9}
+.c.rc{background:#fff3c4;cursor:pointer;outline:2px solid var(--red);outline-offset:-2px;z-index:1}
+.c.rc:hover{background:#fff}
+.room{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:4px;overflow:hidden;color:var(--ink);background:repeating-linear-gradient(90deg,var(--room) 0 14px,var(--room2) 14px 15px),var(--room);box-shadow:inset 0 0 0 3px #3b2216,inset 0 0 18px rgba(0,0,0,.45);border:0;font:inherit;text-align:center}
+.room .bgi{position:absolute;inset:22% 25%;opacity:.16}
+.room .bgi svg{width:100%;height:100%;fill:none;stroke:#fff;stroke-width:1.6}
+.plq{position:relative;background:var(--plq);font:800 clamp(7px,1.15vw,12px)/1.1 "Comic Sans MS","Comic Relief","Comic Neue",cursive;padding:3px 6px;border-radius:3px;box-shadow:0 2px 0 rgba(0,0,0,.4);max-width:100%}
+.room.rr{cursor:pointer;box-shadow:inset 0 0 0 3px var(--gold),inset 0 0 0 6px rgba(255,236,170,.5),inset 0 0 30px rgba(255,220,140,.35);animation:glow 1.4s ease-in-out infinite}
+@keyframes glow{50%{box-shadow:inset 0 0 0 3px var(--gold),inset 0 0 0 9px rgba(255,236,170,.25),inset 0 0 40px rgba(255,220,140,.5)}}
+.rp{position:relative;display:flex;flex-wrap:wrap;justify-content:center;gap:2px}
+.sp{position:absolute;font:700 clamp(6px,.9vw,10px)/1 "Comic Sans MS","Comic Relief","Comic Neue",cursive;color:var(--plq);background:rgba(0,0,0,.45);padding:2px 4px;border-radius:3px}
+.sp.tl{top:3px;left:3px}.sp.tr{top:3px;right:3px}.sp.bl{bottom:3px;left:3px}.sp.br{bottom:3px;right:3px}
+.pawn{width:clamp(12px,2.6vw,24px);aspect-ratio:1;border-radius:50% 50% 45% 45%;background:radial-gradient(circle at 35% 30%,rgba(255,255,255,.55),transparent 45%),var(--c);border:1.5px solid rgba(0,0,0,.55);box-shadow:0 2px 2px rgba(0,0,0,.5);display:inline-block}
+.c .pawn{width:78%}
+.pawn.me{outline:2px solid #fff;outline-offset:1px;animation:bob 1.2s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(-2px)}}
+.tok{width:clamp(12px,2.4vw,22px);aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 35% 30%,#f7dc94,#a67c2e);border:1px solid #5a3d10;display:inline-grid;place-items:center}
+.tok svg{width:70%;height:70%;fill:none;stroke:#3a2508;stroke-width:3}
+.ctr{display:grid;place-items:center;background:#2b170e;box-shadow:inset 0 0 0 3px #1a0e08}
+.ctr svg{width:92%;height:auto}
+/* panel = carnet */
+.panel{background:var(--paper);color:var(--ink);border-radius:10px;padding:18px;position:sticky;top:12px;box-shadow:0 18px 40px rgba(0,0,0,.45);background-image:repeating-linear-gradient(to bottom,transparent 0 27px,rgba(42,26,18,.08) 27px 28px)}
+.eyebrow{font:13px "Comic Sans MS","Comic Relief","Comic Neue",cursive;color:var(--mut);margin:0 0 2px}
+.who{display:flex;gap:10px;align-items:center}
+.who svg{width:52px;height:52px;border-radius:50%;flex:none;border:2px solid var(--ink)}
+.note{background:#fff2c0;border-left:4px solid var(--gold);padding:8px 10px;font-size:14px}
+.dice{display:flex;gap:10px;align-items:center;margin:6px 0 10px}
+.dice svg{width:58px;height:58px;animation:roll .55s ease-out}
+.dice b{font:800 28px "Comic Sans MS","Comic Relief","Comic Neue",cursive}
+@keyframes roll{from{transform:rotate(-240deg) scale(.3)}}
+.teams{margin:14px 0 0;padding:0;list-style:none;border-top:1px solid #d6c6a6}
+.teams li{display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid #d6c6a6;font-size:14px}
+.teams li.cur{font-weight:800}.teams li.out{opacity:.5;text-decoration:line-through}
+.teams .sc{margin-left:auto;font-variant-numeric:tabular-nums;color:var(--mut);white-space:nowrap}
+.log{margin-top:12px;max-height:210px;overflow:auto;font:13px/1.4 "Comic Sans MS","Comic Relief","Comic Neue",cursive;color:#5a4636}
+.log p{border-left:3px solid #d6c6a6;padding-left:8px;margin-bottom:6px}
+.foot{margin-top:26px;font-size:13px;color:#a8917a;max-width:82ch}
+/* modal */
+.mo{position:fixed;inset:0;background:rgba(8,4,2,.84);display:grid;place-items:center;padding:12px;z-index:9}
+.mb{background:var(--paper);color:var(--ink);border-radius:12px;padding:clamp(18px,3vw,28px);width:min(680px,100%);max-height:92vh;overflow:auto;box-shadow:0 30px 80px rgba(0,0,0,.6)}
+.typed{font:17px/1.55 "Comic Sans MS","Comic Relief","Comic Neue",cursive;background:#fffaf0;border:1px solid #dccdb0;border-left:6px solid var(--red);padding:12px 14px}
+.gate{text-align:center;padding:22px 14px;border-radius:12px;color:#fff;background:repeating-linear-gradient(45deg,#7a1a22 0 10px,#8b2029 10px 20px);box-shadow:inset 0 0 0 6px var(--gold),inset 0 0 0 8px #5e1017}
+.gate svg{width:56px;height:56px;fill:none;stroke:var(--gold);stroke-width:2.4}
+.gate .eyebrow{color:#f3d9a0}
+.gate .btn{background:var(--gold);color:var(--ink);box-shadow:0 3px 0 #8a6a2a}
+.opt{display:block;width:100%;text-align:left;min-height:48px;padding:12px 14px;margin:8px 0;border:2px solid #dccdb0;border-radius:8px;background:#fffaf0;color:var(--ink);font:16px/1.35 "Comic Sans MS","Comic Relief","Comic Neue",cursive;cursor:pointer}
+.opt:hover{border-color:var(--red)}
+.qcard{border:2px solid var(--ink);border-radius:10px;padding:16px;background:#fffaf0;box-shadow:6px 6px 0 var(--gold)}
+.verdict{font:800 20px "Comic Sans MS","Comic Relief","Comic Neue",cursive}.verdict.ok{color:#1d6b3e}.verdict.no{color:var(--red)}
+.ans{background:#fffaf0;border-radius:8px;padding:12px 14px;border:1px solid #dccdb0}
+.cards{display:flex;flex-wrap:wrap;gap:10px;margin:10px 0 16px}
+.card{width:140px;background:#fffaf0;border:2px solid var(--ink);border-radius:10px;overflow:hidden;box-shadow:0 4px 0 rgba(0,0,0,.2)}
+.card .art{height:96px;background:var(--c);display:grid;place-items:center;border-bottom:2px solid var(--ink)}
+.card .art svg{height:100%;width:auto}
+.card .art.ic svg{height:56%;fill:none;stroke:#fff;stroke-width:2}
+.card .lb{padding:6px 8px 8px}
+.card small{display:block;font:12px "Comic Sans MS","Comic Relief","Comic Neue",cursive;color:var(--mut)}
+.card b{font-size:14px;line-height:1.2;display:block}
+.cards.sm .card{width:116px}.cards.sm .art{height:70px}
+.reveal .card{animation:out .7s cubic-bezier(.2,.9,.3,1.2) both}
+.reveal .card:nth-child(2){animation-delay:.25s}.reveal .card:nth-child(3){animation-delay:.5s}
+@keyframes out{from{transform:translateY(40px) rotate(-6deg);opacity:0}}
+fieldset{border:0;padding:0;margin:0 0 12px}legend{font-weight:800;margin-bottom:6px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip input{position:absolute;opacity:0}
+.chip span{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:6px 12px;border:2px solid #dccdb0;border-radius:999px;background:#fffaf0;cursor:pointer;font-size:14px}
+.chip span i{width:12px;height:12px;border-radius:50%;background:var(--c)}
+.chip input:checked+span{background:var(--ink);color:#fff;border-color:var(--ink)}
+.warn{background:#f8dcdc;border-left:4px solid var(--red);padding:8px 10px;font-size:14px}
+.nbg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;font-family:"Comic Sans MS","Comic Relief","Comic Neue",cursive}
+.nb{width:100%;border-collapse:collapse;font-size:13px}
+.nb td{padding:3px 0;border-bottom:1px solid #d6c6a6;vertical-align:middle}
+.nb tr.off td:first-child{text-decoration:line-through;color:var(--mut)}
+.mk{min-height:34px;min-width:80px;border:1px solid #cdbb98;border-radius:4px;background:#fffaf0;font:12px "Comic Sans MS","Comic Relief","Comic Neue",cursive;color:var(--ink);cursor:pointer;padding:2px 6px}
+.mk:disabled{background:#e6dcc6;color:var(--mut);cursor:default}
+.mk.q{background:#fff2c0}.mk.x{background:#ead2d2}
+table.st{width:100%;border-collapse:collapse;font-size:14px;margin:8px 0 14px}
+.st th,.st td{text-align:left;padding:6px 8px;border-bottom:1px solid #d6c6a6;vertical-align:top}
+.st td.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.help{background:#fff2c0;border:2px solid var(--gold);border-radius:8px;padding:10px 12px;margin:12px 0;font-size:15px;line-height:1.4}.help b{display:block;font-size:13px;color:var(--red);margin-bottom:2px}
+.rulesbox h4{color:var(--gold);margin-top:14px}.rulesbox p,.rulesbox li{color:#e6d6bb}.rulesbox ol{padding-left:20px}
+.doc{background:#fff;border:1px solid #cdbb98;box-shadow:5px 5px 0 rgba(0,0,0,.12);padding:14px;margin:10px 0;font-size:15px;transform:rotate(-.4deg)}
+.dh{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;border-bottom:2px solid var(--ink);padding-bottom:4px;margin-bottom:8px}.dh span{font-size:13px;color:var(--mut)}
+.dt{width:100%;border-collapse:collapse}.dt th,.dt td{border:1px solid #d6c6a6;padding:5px 7px;text-align:left;vertical-align:top}.dt th{background:#f1e8d4}
+.dl p{margin:6px 0}.df{margin-top:8px;font-size:14px}.df p{margin:2px 0}
+.badge{position:absolute;top:3px;left:3px;width:clamp(14px,2.4vw,24px);aspect-ratio:1;border-radius:50%;display:grid;place-items:center;background:#fff;border:2px solid var(--red);z-index:1}.badge svg{width:72%;fill:none;stroke:var(--red);stroke-width:3.4}.badge.ok{border-color:#1d6b3e;background:#d8f0dd}.badge.ok svg{stroke:#1d6b3e}
+.choice{display:grid;gap:10px}.ch{display:block;width:100%;text-align:left;padding:14px 16px;border:2px solid #dccdb0;border-radius:10px;background:#fffaf0;color:var(--ink);font:inherit;cursor:pointer}.ch:hover{border-color:var(--red)}.ch b{display:flex;align-items:center;gap:8px;font-size:18px}.ch b svg{width:22px;height:22px;fill:none;stroke:var(--red);stroke-width:2.6}.ch span{display:block;font-size:14px;color:var(--mut);margin-top:2px}.ch.ex{border-color:var(--gold);background:#fff6dc}.ch.off{opacity:.55;cursor:default}
+.qcard.exq{box-shadow:6px 6px 0 var(--red)}
+.found{margin:0;padding-left:18px;font-size:14px}.found li{margin-bottom:4px}
+.tmw{display:flex;align-items:center;gap:14px;margin:10px 0}.tm{font:800 44px/1 "Comic Sans MS","Comic Relief","Comic Neue",cursive;min-width:4ch}
+.og select{min-height:38px;font:16px inherit}
+.st tr.hl td{background:#fff2c0}
+.myq{padding-left:20px}.myq li{margin-bottom:6px}
+.pf label{display:block;font-weight:700;margin:10px 0 4px}.pf input,.pf textarea,.pf select,#pio{width:100%;font:16px "Comic Sans MS","Comic Relief","Comic Neue",cursive;border:2px solid #dccdb0;border-radius:8px;padding:8px;background:#fffaf0;color:var(--ink)}.pf .chk{font-weight:400}
+.proj .doc{font-size:19px}.proj .ch b{font-size:22px}.proj .ch span{font-size:17px}
+.proj .mb{width:min(920px,100%);font-size:20px}.proj .mb h3{font-size:30px}.proj .opt{font-size:21px;min-height:62px}.proj .chip span{font-size:18px;min-height:48px}.proj .typed{font-size:20px}.proj .panel{font-size:17px}
+@media(max-width:1000px){.game{grid-template-columns:minmax(0,1fr)}.panel{position:static}.setup{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.lineup{grid-template-columns:repeat(3,minmax(0,1fr))}.nbg,.lvs{grid-template-columns:minmax(0,1fr)}.sp{display:none}.room .bgi{display:none}
+ .stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid #d6c6a6}.stack td{display:flow-root;border:0;padding:2px 0;padding-inline-start:8em;text-align:start!important}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;color:var(--mut)}}
+@media(prefers-reduced-motion:reduce){.room.rr,.pawn.me,.dice svg,.reveal .card{animation:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<div class="wrap">
+  <section id="setup">
+    <p class="kick">Jeu pédagogique · filières commerce et vente · conçu par Marie Frison, Lycée Jean Hanzelet</p>
+    <h1>Enquête en rayon</h1>
+    <p class="lead" style="margin-top:10px">Qui a fait plonger le magasin « Le Comptoir » ? Un membre du personnel, une faute professionnelle, un lieu du magasin. Parcourez les couloirs, entrez dans les pièces, répondez aux cartes Compétence et ouvrez le dossier scellé avant les autres équipes.</p>
+    <div class="lineup" id="lineup"></div>
+    <div class="setup">
+      <div class="box">
+        <h2>Préparer la partie</h2>
+        <label class="f">Niveau de la classe</label>
+        <div class="lvs" id="lvs"></div>
+        <label class="f">Mode de jeu</label>
+        <div class="lvs" id="modes"><label class="lvc"><input type="radio" name="md" value="tb" checked><span><b>Tableau projeté</b><small>Plateau, dés et questions au tableau. Les cartes secrètes sont en papier (kit à imprimer).</small></span></label><label class="lvc"><input type="radio" name="md" value="tab"><span><b>Tablette partagée</b><small>Un écran que les équipes se passent : les cartes secrètes s’affichent à l’écran.</small></span></label></div>
+        <label class="f">Durée de la partie</label>
+        <div class="lvs" id="moves"><label class="lvc"><input type="radio" name="mv" value="dice" checked><span><b>Normale · ≈ 50 min</b><small>On lance deux dés et on avance case par case, comme au Cluedo.</small></span></label><label class="lvc"><input type="radio" name="mv" value="direct"><span><b>Courte · ≈ 30 min</b><small>Pas de dés : on choisit directement la pièce où aller. Idéal pour une séance de 55 min.</small></span></label></div>
+        <label class="f" for="nt">Nombre d’équipes</label>
+        <select id="nt"><option>2</option><option selected>3</option><option>4</option><option>5</option><option>6</option></select>
+        <div id="teams"></div>
+        <label class="chk" id="autoW" hidden><input type="checkbox" id="auto" checked><span><b>Carnet automatique</b><br><span class="sub">Les cartes en main et les cartes montrées se cochent toutes seules. Décochez pour que les élèves tiennent leur carnet eux-mêmes.</span></span></label>
+        <p class="sub" style="margin-top:8px">Chaque équipe choisit son suspect-pion (pas deux fois le même).</p><p class="err" id="err"></p>
+        <button class="btn full" data-a="start">Ouvrir l’enquête</button>
+        <button class="btn ghost full" data-a="resume" id="resume" hidden>Reprendre la partie en cours</button><button class="btn ghost full" data-a="prof">Espace professeur : ajouter mes questions</button>
+      </div>
+      <div class="rulesbox"><h2 style="color:var(--gold)">Comment jouer</h2><div id="rules"></div></div>
+    </div>
+  </section>
+
+  <section id="game" hidden>
+    <div class="top">
+      <div><p class="kick" style="margin:0 0 2px">Conçu par Marie Frison · Lycée Jean Hanzelet</p><p class="kick" id="lvtag" style="margin:0 0 4px"></p><h1>Enquête en rayon</h1></div>
+      <div><button class="btn ghost" data-a="guide">Comment jouer</button><button class="btn ghost" data-a="dossier">Le dossier</button><button class="btn ghost" data-a="reveal">Terminer la partie</button></div>
+    </div>
+    <div class="game">
+      <div class="frame"><div class="board" id="board" aria-label="Plateau du magasin"></div></div>
+      <aside class="panel" id="panel"></aside>
+    </div>
+  </section>
+
+  <p class="foot"><b>Enquête en rayon</b> · conçu par Marie Frison, Lycée Jean Hanzelet. Jeu pédagogique inspiré du jeu Cluedo®. Cluedo est une marque déposée de Hasbro ; ce jeu n’a aucun lien avec Hasbro. Personnages, plateau et cartes sont originaux. Les cartes Compétence s’appuient sur les référentiels du CAP Équipier polyvalent du commerce, de la seconde Métiers de la relation client et du bac pro Métiers du commerce et de la vente option A.</p>
+</div>
+
+<div class="mo" id="mo" hidden role="dialog" aria-modal="true"><div class="mb" id="mb"></div></div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const rnd=n=>Math.floor(Math.random()*n);
+const sh=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=rnd(i+1);[a[i],a[j]]=[a[j],a[i]]}return a};
+
+/* ---------- suspects & portraits ---------- */
+const SUS=[
+ {n:"Mme Ambre",r:"Manageuse de rayon",c:"#d98a0b",st:[6,0],p:{sk:"#f1c6a5",h:"#6b3b1f",hs:"bun",ac:"badge",cl:"#7a3d0c"}},
+ {n:"M. Indigo",r:"Réceptionnaire",c:"#3f46c4",st:[13,0],p:{sk:"#8d5a3b",h:"#1d1512",hs:"short",ac:"cap",cl:"#262b78"}},
+ {n:"Mlle Corail",r:"Vendeuse-conseillère",c:"#e0523f",st:[19,13],p:{sk:"#f5d0b5",h:"#b5482a",hs:"long",ac:"scarf",cl:"#8f2a1c"}},
+ {n:"M. Olive",r:"Chef de caisse",c:"#6f7f1c",st:[15,19],p:{sk:"#c68a62",h:"#2a1d16",hs:"beard",ac:"glasses",cl:"#45500f"}},
+ {n:"Mme Lilas",r:"Étalagiste-merchandiseuse",c:"#9468cf",st:[5,19],p:{sk:"#e7b993",h:"#2f2240",hs:"bob",ac:"beret",cl:"#5b3a8a"}},
+ {n:"M. Ardoise",r:"Responsable drive et e-commerce",c:"#56626f",st:[0,13],p:{sk:"#d9a57f",h:"#9a9a9a",hs:"side",ac:"headset",cl:"#333b44"}}];
+const PT=[
+ {sk:"#f3c9a8",sd:"#d9a283",h:"#5b3420",hl:"#8a5734",dx:-1.4,lips:1,brow:"#4a2a18",
+  back:h=>`<circle cx="50" cy="15" r="8.5" fill="${h.h}"/><path d="M44 12q6-5 12 0" stroke="${h.hl}" fill="none" stroke-width="1.6"/>`,
+  body:`<path d="M12 100c2-17 14-26 38-27 24 1 36 10 38 27z" fill="#6e2f12"/><path d="M41 72l9 15 9-15z" fill="#fff6ea"/><path d="M41 72l9 15-7 5-9-18zM59 72l-9 15 7 5 9-18z" fill="#8c3d17"/><rect x="63" y="84" width="13" height="8" rx="1.5" fill="#fff"/><rect x="63" y="84" width="13" height="2.6" fill="#d98a0b"/>`,
+  front:h=>`<path d="M33 41c-1-14 7-22 17-22s18 8 17 22c-2-6-5-10-9-12-6 3-15 5-25 12z" fill="${h.h}"/><path d="M50 21c5 0 10 2 13 6" stroke="${h.hl}" stroke-width="1.6" fill="none"/>`,
+  acc:`<circle cx="33.5" cy="49.5" r="1.7" fill="#f2c94c"/><circle cx="66.5" cy="49.5" r="1.7" fill="#f2c94c"/>`},
+ {sk:"#8d5a3b",sd:"#6c4128",h:"#1b1310",hl:"#3a2a22",dx:1.4,lips:0,brow:"#120c0a",
+  back:()=>"",
+  body:`<path d="M12 100c2-17 14-26 38-27 24 1 36 10 38 27z" fill="#1f2a5c"/><path d="M42 72l8 7 8-7-2-2-6 5-6-5z" fill="#2f3d80"/><path d="M14 100c3-15 12-22 24-25l4 25zM86 100c-3-15-12-22-24-25l-4 25z" fill="#f08a24"/><path d="M17 91h23M60 91h23" stroke="#eef3f5" stroke-width="3.2"/>`,
+  front:h=>`<path d="M34 43c0-6 1-10 3-13h26c2 3 3 7 3 13-2-4-3-7-3-9H37c0 2-1 5-3 9z" fill="${h.h}"/><path d="M38 52c3 9 7 11 12 11s9-2 12-11c-3 5-7 7-12 7s-9-2-12-7z" fill="#000" opacity=".18"/>`,
+  acc:`<path d="M32 33c0-11 8-17 18-17s18 6 18 17z" fill="#1d2160"/><path d="M33 31.5c-6-.5-11 1.5-13 4.5 8 1.5 20 1 28-2z" fill="#121644"/><path d="M50 16v17" stroke="#2c3290" stroke-width="1"/><circle cx="57" cy="25" r="2.6" fill="#f08a24"/>`},
+ {sk:"#f6d3b8",sd:"#e0ad8f",h:"#a8401f",hl:"#cf6a3e",dx:-1.4,lips:1,brow:"#7a2e16",
+  back:h=>`<path d="M30 44c-2-18 7-28 20-28s22 10 20 28c1 12 4 20 8 27-8 2-15 0-18-4V48H40v19c-3 4-10 6-18 4 4-7 7-15 8-27z" fill="${h.h}"/>`,
+  body:`<path d="M12 100c2-17 14-26 38-27 24 1 36 10 38 27z" fill="#f4e6d4"/><path d="M12 100c2-16 12-25 28-27l2 27zM88 100c-2-16-12-25-28-27l-2 27z" fill="#9c2f22"/>`,
+  front:h=>`<path d="M34 41c0-14 7-22 16-22 10 0 17 7 17 19-6-2-12-7-14-12-4 7-11 12-19 15z" fill="${h.h}"/><path d="M53 23c3 5 7 8 12 10M38 30c2-4 5-7 9-8" stroke="${h.hl}" stroke-width="1.5" fill="none"/>`,
+  acc:`<path d="M40 68c6 6 14 6 20 0l3 5c-8 7-18 7-26 0z" fill="#ffcf4a"/><path d="M53 73l6 15-5 2-4-14z" fill="#f2b630"/>`},
+ {sk:"#c98d64",sd:"#a46c49",h:"#2b1d15",hl:"#4a3324",dx:1.4,lips:0,brow:"#2b1d15",
+  back:()=>"",
+  body:`<path d="M12 100c2-17 14-26 38-27 24 1 36 10 38 27z" fill="#f1ede4"/><path d="M14 100c2-15 11-23 25-26l11 26zM86 100c-2-15-11-23-25-26L50 100z" fill="#3e4712"/><path d="M47.5 74h5l1.5 4-2.5 16-1.5 2-1.5-2-2.5-16z" fill="#a8212c"/><path d="M42 71l8 4-5 5zM58 71l-8 4 5 5z" fill="#fff"/><circle cx="44" cy="90" r="1.2" fill="#c9b37a"/><circle cx="56" cy="90" r="1.2" fill="#c9b37a"/>`,
+  front:h=>`<path d="M34 39c0-6 1-11 4-14 2 4 3 8 3 12zM66 39c0-6-1-11-4-14-2 4-3 8-3 12z" fill="${h.h}"/><path d="M39 25c6-4 16-4 22 0-6-1-15-1-22 0z" fill="${h.h}"/><path d="M42.5 52.5c3-3.2 5.5-2.2 7.5-1 2-1.2 4.5-2.2 7.5 1-2 2.4-4.5 2.4-7.5 1.2-3 1.2-5.5 1.2-7.5-1.2z" fill="${h.h}"/>`,
+  acc:`<g fill="none" stroke="#1a1a1a" stroke-width="1.6"><circle cx="43" cy="42.5" r="5.6"/><circle cx="57" cy="42.5" r="5.6"/><path d="M48.6 42h2.8M37.4 41.5l-3.6-1M62.6 41.5l3.6-1"/></g>`},
+ {sk:"#ecc19c",sd:"#cf9c76",h:"#2b1f3d",hl:"#4f3a6e",dx:1.4,lips:1,brow:"#2b1f3d",
+  back:h=>`<path d="M31 46c-2-17 6-27 19-27s21 10 19 27l1 13c-4 2-8 2-10 0V46H40v13c-2 2-6 2-10 0z" fill="${h.h}"/>`,
+  body:`<path d="M12 100c2-17 14-26 38-27 24 1 36 10 38 27z" fill="#26202e"/><path d="M41 63h18v11q-9 4-18 0z" fill="#332b3e"/><path d="M41 66q9 3 18 0M41 69.5q9 3 18 0" stroke="#1d1824" stroke-width="1" fill="none"/><path d="M39 75c-2 8-3 16-2 25M61 75c2 8 3 16 2 25" stroke="#f2c94c" stroke-width="3.4" fill="none"/><path d="M39 75c-2 8-3 16-2 25M61 75c2 8 3 16 2 25" stroke="#7a5a12" stroke-width="3.4" stroke-dasharray=".7 3.3" fill="none"/>`,
+  front:h=>`<path d="M33 39c0-12 7-20 17-20s17 8 17 20c-5-3-9-5-17-5s-12 2-17 5z" fill="${h.h}"/><path d="M40 25c4-3 10-4 15-2" stroke="${h.hl}" stroke-width="1.5" fill="none"/>`,
+  acc:`<path d="M63 29l9 23" stroke="#f2c94c" stroke-width="2.8"/><path d="M71 51.5l2 4-3-1.4z" fill="#2a1a12"/><ellipse cx="45" cy="21" rx="18" ry="6.5" fill="#c2335b" transform="rotate(-12 45 21)"/><path d="M29 25q16-8 32-12" stroke="#9d2348" stroke-width="1.2" fill="none"/><circle cx="44" cy="13.5" r="2" fill="#c2335b"/>`},
+ {sk:"#dcaa85",sd:"#bb8660",h:"#a9a9ad",hl:"#d6d6da",dx:-1.4,lips:0,brow:"#8d8d92",
+  back:()=>"",
+  body:`<path d="M12 100c2-17 14-26 38-27 24 1 36 10 38 27z" fill="#20262d"/><path d="M12 100c2-16 13-25 30-27l1 27zM88 100c-2-16-13-25-30-27l-1 27z" fill="#7b8794"/><circle cx="44.5" cy="86" r="1.3" fill="#3b444e"/><circle cx="44.5" cy="94" r="1.3" fill="#3b444e"/>`,
+  front:h=>`<path d="M33 40c-2-14 6-22 18-22 9 0 16 5 16 14-6-6-14-5-20-1-5 3-10 5-14 9z" fill="${h.h}"/><path d="M42 24c6-3 14-3 20 2" stroke="${h.hl}" stroke-width="1.6" fill="none"/><path d="M35 46c1 11 7 17 15 17s14-6 15-17c-2 6-6 8-8 8-2-2-5-3-7-3s-5 1-7 3c-2 0-6-2-8-8z" fill="${h.h}"/>`,
+  acc:`<path d="M30.5 41a19.5 22 0 0 1 39 0" fill="none" stroke="#151515" stroke-width="2.8"/><rect x="27.5" y="38" width="5.5" height="10" rx="2.5" fill="#151515"/><rect x="67" y="38" width="5.5" height="10" rx="2.5" fill="#151515"/><path d="M31 47c0 7 5 11 12 11" stroke="#151515" stroke-width="1.8" fill="none"/><circle cx="44" cy="58" r="2" fill="#151515"/>`}];
+function portrait(i){
+ const s=SUS[i],p=PT[i];
+ const eyes=`<ellipse cx="43" cy="42.5" rx="4" ry="2.4" fill="#fff"/><ellipse cx="57" cy="42.5" rx="4" ry="2.4" fill="#fff"/><circle cx="${43+p.dx}" cy="42.7" r="1.9" fill="#2a1a12"/><circle cx="${57+p.dx}" cy="42.7" r="1.9" fill="#2a1a12"/><circle cx="${43.6+p.dx}" cy="42" r=".55" fill="#fff"/><circle cx="${57.6+p.dx}" cy="42" r=".55" fill="#fff"/><path d="M38.8 41.7q4.2-3.1 8.4 0M52.8 41.7q4.2-3.1 8.4 0" fill="none" stroke="#2a1a12" stroke-width="${p.lips?1.7:1.2}" stroke-linecap="round"/>`;
+ const brows=`<path d="M38.5 37.6q4.3-2.8 8.6-.4M52.9 36.2q4.6-2.2 8.6 1" fill="none" stroke="${p.brow}" stroke-width="${p.lips?1.5:2.2}" stroke-linecap="round"/>`;
+ const mouth=p.lips?`<path d="M45 55q2.5-1.7 5-.6q2.5-1.1 5 .6q-2.5 2.9-5 2.7q-2.5.2-5-2.7z" fill="#b5434d"/><path d="M45.2 55.1q4.8 1.2 9.6 0" stroke="#8a2a33" stroke-width=".6" fill="none"/>`:`<path d="M45 56q5 2.4 10-1.2" fill="none" stroke="#6e2f24" stroke-width="1.7" stroke-linecap="round"/>`;
+ return `<svg viewBox="0 0 100 100" aria-hidden="true"><defs><radialGradient id="vg"><stop offset=".55" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".38"/></radialGradient></defs><rect width="100" height="100" fill="${s.c}"/><circle cx="50" cy="44" r="38" fill="#fff" opacity=".14"/><circle cx="50" cy="44" r="30" fill="#fff" opacity=".07"/>${p.back(p)}<path d="M43 55v17q7 5 14 0V55z" fill="${p.sk}"/><path d="M43 60q7 7 14 0v5q-7 6-14 0z" fill="${p.sd}" opacity=".75"/>${p.body}<ellipse cx="33.5" cy="43" rx="3" ry="5" fill="${p.sd}"/><ellipse cx="66.5" cy="43" rx="3" ry="5" fill="${p.sd}"/><path d="M34 40C34 26 42 20 50 20S66 26 66 40C66 52 60 62 50 63 40 62 34 52 34 40Z" fill="${p.sk}"/><path d="M58 23c6 4 8 10 8 17 0 12-6 22-16 23 7-5 11-13 11-23 0-8-1-13-3-17z" fill="${p.sd}" opacity=".5"/><circle cx="40" cy="50" r="3.4" fill="#e0707a" opacity=".2"/><circle cx="60" cy="50" r="3.4" fill="#e0707a" opacity=".2"/>${eyes}${brows}<path d="M50.5 44q-2.2 5 0 7.2q1.6.6 3.2-.4" fill="none" stroke="${p.sd}" stroke-width="1.4" stroke-linecap="round"/>${mouth}${p.front(p)}${p.acc}<rect width="100" height="100" fill="url(#vg)"/><rect x="3" y="3" width="94" height="94" fill="none" stroke="#fff" stroke-opacity=".35" stroke-width="1.2"/></svg>`;
+}
+
+/* ---------- board ---------- */
+const ROOMS=[
+ {n:"Réserve",x:0,y:0,w:6,h:5,i:"box",d:[[4,5],[6,3]]},
+ {n:"Surface de vente",x:7,y:0,w:6,h:6,i:"shelf",d:[[8,6],[11,6]]},
+ {n:"Vitrine",x:14,y:0,w:6,h:5,i:"win",d:[[15,5],[13,3]]},
+ {n:"Quai de réception",x:0,y:7,w:5,h:6,i:"truck",d:[[5,9],[2,13]]},
+ {n:"Têtes de gondole",x:15,y:7,w:5,h:6,i:"gond",d:[[14,8],[14,11]]},
+ {n:"Bureau du manager",x:0,y:15,w:5,h:5,i:"desk",d:[[3,14],[5,17]]},
+ {n:"Drive / click & collect",x:6,y:15,w:4,h:5,i:"car",d:[[7,14]]},
+ {n:"Accueil & SAV",x:11,y:15,w:4,h:5,i:"talk",d:[[12,14],[10,17]]},
+ {n:"Caisses",x:16,y:15,w:4,h:5,i:"till",d:[[17,14],[15,16]]}];
+const CTR={x:8,y:8,w:4,h:4};
+const PASS={0:8,8:0,2:5,5:2};
+const PCORNER={0:'br',8:'bl',2:'bl',5:'br'};
+const N=20;
+const G=Array.from({length:N},()=>Array(N).fill(-1));
+ROOMS.forEach((r,k)=>{for(let y=r.y;y<r.y+r.h;y++)for(let x=r.x;x<r.x+r.w;x++)G[y][x]=k});
+for(let y=CTR.y;y<CTR.y+CTR.h;y++)for(let x=CTR.x;x<CTR.x+CTR.w;x++)G[y][x]=99;
+const DOOR={};ROOMS.forEach((r,k)=>r.d.forEach(([x,y])=>{const side=y<r.y?'db':y>=r.y+r.h?'dt':x<r.x?'dr':'dl';(DOOR[x+','+y]=DOOR[x+','+y]||[]).push({k,side})}));
+const START={};SUS.forEach((s,i)=>START[s.st.join(',')]=i);
+
+const IC={
+ box:'<path d="M5 11l11-6 11 6v12l-11 6-11-6zM5 11l11 6 11-6M16 17v12"/>',
+ shelf:'<path d="M6 4v24M26 4v24M6 11h20M6 18h20M6 25h20M9 11V7h4v4M15 18v-4h5v4"/>',
+ win:'<path d="M4 6h24v20H4zM4 12h24M11 26v-9h10v9"/>',
+ truck:'<path d="M3 8h16v14H3zM19 12h6l4 5v5H19"/><circle cx="8" cy="24" r="2.5"/><circle cx="23" cy="24" r="2.5"/>',
+ gond:'<path d="M10 9h12v19H10zM10 15h12M10 21h12"/><circle cx="16" cy="5" r="2.5"/>',
+ desk:'<path d="M4 15h24M7 15v12M25 15v12M11 15V7h10v8"/>',
+ car:'<path d="M4 20l3-8h18l3 8v4H4zM4 20h24"/><circle cx="9" cy="24" r="2.5"/><circle cx="23" cy="24" r="2.5"/>',
+ talk:'<path d="M5 6h22v14H14l-6 6v-6H5zM10 12h12M10 16h7"/>',
+ till:'<path d="M5 17h22v10H5zM9 17V8h14v9M12 12h8M10 22h2M15 22h2M20 22h2"/>',
+ doc:'<path d="M8 3h11l5 5v21H8zM19 3v5h5M12 14h8M12 18h8M12 22h5"/>',
+ clock:'<circle cx="16" cy="16" r="11"/><path d="M16 9v7l5 3"/>',
+ tag:'<path d="M4 16L16 4h12v12L16 28z"/><circle cx="22" cy="10" r="2"/>',
+ therm:'<path d="M13 5a3 3 0 0 1 6 0v14a6 6 0 1 1-6 0zM16 12v10"/>',
+ bell:'<path d="M8 22c2-2 2-5 2-9a6 6 0 0 1 12 0c0 4 0 7 2 9zM6 22h20M14 26h4"/>',
+ phone:'<path d="M7 5h6l2 6-3 2c1 3 4 6 7 7l2-3 6 2v6C15 26 6 17 7 5z"/>',
+ sign:'<path d="M16 4v24M8 7h14l3 3-3 3H8zM24 15H10l-3 3 3 3h14z"/>',
+ arms:'<path d="M5 20l11-6 11 6M5 13l11 6 11-6"/><circle cx="16" cy="7" r="3"/>',
+ ear:'<path d="M10 14a7 7 0 0 1 14 0c0 5-5 6-5 11a4 4 0 0 1-7 2M15 14a2 2 0 0 1 4 0c0 2-2 3-2 5"/>',
+ euro:'<path d="M23 9a9 9 0 1 0 0 14M6 14h12M6 18h12"/>',
+ map:'<path d="M4 7l8-3 8 3 8-3v21l-8 3-8-3-8 3zM12 4v21M20 7v21"/>',
+ plus:'<circle cx="16" cy="16" r="11"/><path d="M16 10v12M10 16h12"/>',
+ chart:'<path d="M5 27h22M8 27V17M14 27V10M20 27v-7M26 27V6"/>',
+ lens:'<circle cx="13" cy="13" r="8"/><path d="M19 19l8 8"/>',
+ cart:'<path d="M3 5h4l3 15h15l3-10H9"/><circle cx="12" cy="25" r="2"/><circle cx="23" cy="25" r="2"/>',
+ star:'<path d="M16 4l3.5 7.5 8 1-6 5.5 1.7 8L16 22l-7.2 4 1.7-8-6-5.5 8-1z"/>'};
+const ico=k=>`<svg viewBox="0 0 32 32" aria-hidden="true" stroke-linejoin="round" stroke-linecap="round">${IC[k]}</svg>`;
+const LOCK='<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M8 14h16v13H8zM11 14V10a5 5 0 0 1 10 0v4M16 19v3"/></svg>';
+const ENV=`<svg viewBox="0 0 100 100" aria-hidden="true"><rect x="8" y="24" width="84" height="56" rx="3" fill="#e9dcc0" stroke="#5a3d22" stroke-width="2"/><path d="M8 26l42 30 42-30" fill="none" stroke="#5a3d22" stroke-width="2"/><path d="M8 78l30-24M92 78L62 54" stroke="#c9b48e" stroke-width="1.5"/><circle cx="50" cy="56" r="11" fill="#a8212c"/><circle cx="50" cy="56" r="7.5" fill="none" stroke="#7a1218" stroke-width="1.5"/><text x="50" y="60" font-family="'Comic Sans MS',cursive" font-weight="800" font-size="10" fill="#f3c9b0" text-anchor="middle">C</text><text x="50" y="16" font-family="'Comic Sans MS',cursive" font-weight="800" font-size="9" fill="#d8ab52" text-anchor="middle">DOSSIER</text><text x="50" y="93" font-family="'Comic Sans MS',cursive" font-size="7.5" fill="#d8ab52" text-anchor="middle">CONFIDENTIEL</text></svg>`;
+const PIP={1:[[16,16]],2:[[9,9],[23,23]],3:[[9,9],[16,16],[23,23]],4:[[9,9],[23,9],[9,23],[23,23]],5:[[9,9],[23,9],[16,16],[9,23],[23,23]],6:[[9,8],[23,8],[9,16],[23,16],[9,24],[23,24]]};
+const die=n=>`<svg viewBox="0 0 32 32" aria-hidden="true"><rect x="1" y="1" width="30" height="30" rx="6" fill="#fffaf0" stroke="#2a1a12" stroke-width="2"/>${PIP[n].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="2.8" fill="#a8212c"/>`).join('')}</svg>`;
+
+const INC=[
+ "Mme Bernard, cliente fidèle depuis douze ans, a rendu sa carte de fidélité ce matin et publié un avis une étoile : « Plus jamais je ne remets les pieds au Comptoir. »",
+ "Le chiffre d’affaires de la semaine a chuté de 18 % alors que la fréquentation est stable. La direction régionale exige un coupable avant vendredi.",
+ "La grande opération promotionnelle du week-end a fait un flop complet. Les clients sont venus… et sont repartis les mains vides.",
+ "Une cliente s’est plainte au siège : elle est repartie du magasin furieuse, avec un produit qui ne lui convenait pas et l’impression d’avoir été mal reçue.",
+ "Un contrôle surprise de l’enseigne a donné au Comptoir la pire note du réseau. Quelqu’un, quelque part, a commis une faute professionnelle."];
+const ERRI={cap:['doc','clock','tag','box','therm','bell'],mrc:['bell','phone','sign','arms','talk','ear'],p1:['euro','sign','map','doc','plus','chart'],tl:['euro','lens','box','star','cart','map']};
+
+const LV={"cap":{"short":"CAP EPC","full":"CAP Équipier polyvalent du commerce","topics":"Réception, mise en rayon, accueil et encaissement","err":[{"n":"Bon de livraison non contrôlé","a":["Contrôler les colis (nombre et état) et noter des réserves précises sur le bon de livraison avant de signer.","Signer vite le bon de livraison pour ne pas retarder le transporteur.","Ranger la marchandise et vérifier le lendemain.","Demander au client de vérifier les produits à l’achat."],"doc":{"ti":"Bon de livraison n° BL-4521","sub":"Laiterie du Val · livré le 2/12 à 7 h 40","h":["Article","Commandé","Livré","État"],"r":[["Yaourts nature ×4","24",{"c":"24","a":"18"},{"c":"Bon","a":"Carton écrasé"}],["Lait demi-écrémé 1 L","60","60","Bon"],["Beurre doux 250 g","30","30","Bon"]],"f":["Nombre de colis : 14",{"c":"Réserves : aucune – colis comptés et contrôlés, livraison conforme.","a":"Réserves : (rien d’écrit)"},"Signature du réceptionnaire : M. Indigo"],"q":{"a":"Oui : il manque 6 yaourts et un carton est écrasé, mais le bon est signé sans réserve.","d":["Oui : le bon de livraison n’indique pas le prix des articles.","Oui : c’est le transporteur qui aurait dû signer."],"xa":"Écart de quantité et casse non notés en réserves : le magasin ne pourra pas se faire rembourser.","xc":"Quantités et états conformes, réserves notées : la réception a été bien faite."}},"c":"C1.2"},{"n":"DLC dépassée en rayon","a":["Appliquer la rotation FIFO/FEFO et retirer les produits périmés lors de contrôles réguliers des dates.","Placer les produits neufs devant pour qu’ils se voient mieux.","Baisser le prix des produits périmés.","Contrôler les dates une fois par mois."],"doc":{"ti":"Contrôle des dates · rayon frais","sub":"Relevé du 2/12 à 8 h · rayon crèmerie-charcuterie","h":["Produit","DLC la plus proche","Emplacement","Action"],"r":[["Jambon blanc ×4",{"c":"4/12","a":"30/11"},"Rayon, devant",{"c":"FEFO respecté","a":"Aucune"}],["Crème fraîche 20 cl","5/12","Rayon, devant","FEFO respecté"],["Fromage blanc 1 kg","3/12","Rayon, devant","FEFO respecté"]],"f":["Date du jour : 2/12","Contrôle effectué par : Mme Ambre"],"q":{"a":"Oui : du jambon périmé depuis le 30/11 est encore en rayon.","d":["Oui : le fromage blanc doit être retiré car il expire le 3/12.","Oui : la crème fraîche est rangée devant."],"xa":"Un produit dont la DLC est dépassée doit être retiré immédiatement : risque sanitaire.","xc":"Toutes les dates sont postérieures au 2/12 et les plus courtes sont devant : FEFO respecté."}},"c":"C2.1"},{"n":"Étiquette prix erronée","a":["Vérifier que le prix affiché correspond au prix en caisse et remplacer l’étiquette avec les mentions obligatoires.","Retirer l’étiquette et laisser le client demander le prix.","Corriger le prix au stylo sur le produit.","Appliquer le prix de caisse sans prévenir le client."],"doc":{"ti":"Ticket de caisse et étiquettes rayon","sub":"Contrôle client mystère du 1/12","h":["Article","Prix étiquette","Prix en caisse"],"r":[["Café moulu 250 g","3,49 €",{"c":"3,49 €","a":"3,99 €"}],["Thé vert 25 sachets","2,15 €","2,15 €"],["Biscuits sablés","1,89 €","1,89 €"]],"f":["Remarque du contrôleur :",{"c":"« Tous les prix concordent. »","a":"« Écart constaté, non corrigé à 18 h. »"}],"q":{"a":"Oui : le café est affiché 3,49 € mais encaissé 3,99 €.","d":["Oui : le thé est plus cher que les biscuits.","Oui : le ticket ne mentionne pas la TVA."],"xa":"Le prix affiché doit être celui payé en caisse. L’étiquette doit être corrigée tout de suite.","xc":"Les prix en rayon et en caisse sont identiques."}},"c":"C2.4"},{"n":"Rupture non signalée","a":["Vérifier la réserve, réapprovisionner ou signaler la rupture au responsable avec une étiquette de rupture.","Combler le trou avec un autre produit sans rien dire.","Attendre la prochaine livraison sans rien faire.","Retirer l’étiquette du produit manquant."],"doc":{"ti":"État du rayon épicerie","sub":"Tour de rayon du 2/12 à 10 h","h":["Article","Rayon","Réserve","Rupture signalée ?"],"r":[["Pâtes coquillettes 500 g","0",{"c":"12","a":"0"},{"c":"Réapprovisionné à 10 h 15","a":"Non"}],["Riz long 1 kg","18","24","—"],["Semoule fine 500 g","9","6","—"]],"f":["Rempli par : M. Olive"],"q":{"a":"Oui : rayon et réserve vides pour les coquillettes, et la rupture n’est pas signalée.","d":["Oui : il y a trop de riz en réserve.","Oui : la semoule devrait être rangée à côté des pâtes."],"xa":"Une rupture doit être signalée (responsable, étiquette rupture) pour déclencher une commande.","xc":"Le rayon de coquillettes était vide mais la réserve en avait : il a été réapprovisionné."}},"c":"C2.1"},{"n":"Chaîne du froid rompue","a":["Ranger en priorité les produits frais et surgelés dès la réception et contrôler les températures des meubles froids.","Laisser les surgelés sur le quai jusqu’à la fin de la mise en rayon.","Stocker les produits frais en réserve sèche.","Contrôler la température seulement si un client se plaint."],"doc":{"ti":"Relevé de températures · meuble surgelés n° 2","sub":"Norme : −18 °C ou moins","h":["Heure","Température","Visa"],"r":[["8 h","−19 °C","MA"],["11 h","−18 °C","MI"],["14 h",{"c":"−18 °C","a":"−11 °C"},"MI"],["17 h","−18 °C","MA"]],"f":[{"c":"Observation : RAS.","a":"Observation : livraison de surgelés restée 2 h sur le quai avant rangement."}],"q":{"a":"Oui : −11 °C à 14 h, la chaîne du froid a été rompue.","d":["Oui : la température de 8 h est trop basse.","Oui : il manque un relevé à midi."],"xa":"Au-dessus de −18 °C, la chaîne du froid est rompue : les produits doivent être contrôlés et le responsable prévenu.","xc":"Toutes les températures sont à −18 °C ou moins : conforme."}},"c":"C2.1"},{"n":"Client non accueilli","a":["Saluer le client avec le sourire, se rendre disponible et proposer son aide.","Finir sa mise en rayon avant de lever la tête.","Attendre que le client vienne poser une question.","Montrer la caisse du doigt sans parler."],"doc":{"ti":"Grille client mystère · accueil","sub":"Visite du 29/11 à 15 h","h":["Critère","Observé"],"r":[["Salutation dans les 30 secondes",{"c":"Oui","a":"Non"}],["Sourire et regard",{"c":"Oui","a":"Non"}],["Proposition d’aide",{"c":"Oui","a":"Non – vendeur occupé à la mise en rayon"}],["Prise de congé","Oui"]],"f":[{"c":"Note globale : 18/20","a":"Note globale : 7/20"}],"q":{"a":"Oui : le client n’a été ni salué ni aidé.","d":["Oui : la prise de congé a été oubliée.","Oui : la visite a eu lieu trop tard dans la journée."],"xa":"Le contact avec le client passe avant la mise en rayon.","xc":"Tous les critères d’accueil sont respectés."}},"c":"C3.2"}],"q":[{"c":"C1.2","t":"Le transporteur arrive avec la livraison. Que fais-tu en premier ?","a":["Je compte les colis et je vérifie leur état avant de signer.","Je signe tout de suite le bon de livraison.","J’ouvre tous les cartons directement en rayon.","Je range les colis en réserve sans regarder."],"x":"On fait un contrôle quantitatif (nombre de colis) et qualitatif (état) avant de signer le bon de livraison."},{"c":"C1.2","t":"Un colis est abîmé à la livraison. Que dois-tu faire ?","a":["Noter des réserves précises sur le bon de livraison.","Le jeter discrètement.","Ne rien dire : le fournisseur remboursera.","Le mettre en rayon quand même."],"x":"Les réserves écrites sur le bon de livraison (ex. : « 1 colis écrasé, contenu non vérifié ») protègent le magasin. Elles se confirment ensuite au transporteur dans les 3 jours."},{"c":"C1.2","t":"Pour vérifier qu’on a reçu ce qui a été commandé, on compare le bon de livraison avec…","a":["Le bon de commande.","Le ticket de caisse.","Le planning de l’équipe.","La carte de fidélité."],"x":"Le bon de commande indique ce qui a été demandé ; le bon de livraison ce qui a été livré."},{"c":"C1.3","t":"En réserve, où ranges-tu les produits lourds ?","a":["En bas des étagères.","En haut des étagères.","Au milieu de l’allée.","Sur les cartons fragiles."],"x":"Produits lourds en bas : sécurité (chute, dos) et stabilité des rayonnages."},{"c":"C1.2","t":"10 colis commandés, 8 livrés. Que fais-tu ?","a":["Je le note sur le bon de livraison et je préviens mon responsable.","Je signe : les 2 colis arriveront plus tard.","Je modifie le bon de commande.","Je ne dis rien, ce n’est pas grave."],"x":"Tout écart de quantité doit être écrit sur le bon de livraison et signalé pour le suivi de la commande."},{"c":"C2.1","t":"Que signifie FIFO ?","a":["Premier entré, premier sorti.","Dernier entré, premier sorti.","Fournisseur identifié, facture ouverte.","Fin de stock, fin d’opération."],"x":"FIFO = First In, First Out : les produits arrivés en premier sont vendus en premier."},{"c":"C2.1","t":"Règle FEFO (premier périmé, premier sorti) : dans le rayon, tu places devant…","a":["Les produits dont la date est la plus proche.","Les produits livrés ce matin.","Les plus gros emballages.","Uniquement les produits en promotion."],"x":"Les dates les plus courtes devant, les plus longues derrière : moins de casse et de gaspillage."},{"c":"C2.2","t":"Qu’est-ce que faire le facing ?","a":["Ramener les produits au bord du rayon, bien alignés, face au client.","Nettoyer le sol du magasin.","Compter le stock en réserve.","Accueillir le client face à face."],"x":"Le facing rend le rayon plein, propre et attractif."},{"c":"C2.4","t":"Pour un produit vendu au poids ou au volume, l’étiquette doit indiquer…","a":["Le prix de vente et le prix au kilo ou au litre.","Le nom du fournisseur.","La date de livraison.","Le prénom du vendeur."],"x":"Le prix à l’unité de mesure est obligatoire : il permet au client de comparer."},{"c":"C2.1","t":"Le thermomètre d’un meuble de surgelés indique −12 °C. Que fais-tu ?","a":["Je préviens immédiatement mon responsable.","Rien, c’est normal.","J’ajoute des produits pour refroidir le meuble.","J’attends la fin de la journée."],"x":"Les surgelés doivent être à −18 °C. Une température trop haute = chaîne du froid menacée."},{"c":"C2.4","t":"À quoi sert le balisage d’un rayon ?","a":["À informer le client : prix, promotions, nouveautés.","À bloquer l’accès au rayon.","À compter les clients.","À ranger la réserve."],"x":"Le balisage (étiquettes, stop-rayons, affiches) guide et informe le client."},{"c":"C3.2","t":"Un client entre dans le magasin. Que fais-tu ?","a":["Je le salue avec le sourire et je reste disponible.","Je continue mon travail sans le regarder.","Je le suis dans tous les rayons.","Je lui demande ce qu’il veut, d’un ton pressé."],"x":"Bonjour, sourire, regard : le contact se crée dans les premières secondes."},{"c":"C3.3","t":"Un client cherche les piles. Quelle est la meilleure réponse ?","a":["Je l’accompagne jusqu’au rayon.","« Au fond à gauche », sans lever la tête.","« Je ne suis pas de ce rayon. »","« Demandez à l’accueil. »"],"x":"Accompagner le client montre qu’on s’occupe de lui et permet de le conseiller."},{"c":"C3.4","t":"Le client donne 20 € pour un achat de 13,40 €. Combien rends-tu ?","a":["6,60 €","7,60 €","6,40 €","7,40 €"],"x":"20,00 − 13,40 = 6,60 €. On rend la monnaie en comptant à voix haute."},{"c":"C3.3","t":"Quelle question est une question ouverte ?","a":["« Pour quelle occasion cherchez-vous ce produit ? »","« Vous voulez un sac ? »","« C’est pour vous ? »","« Vous payez par carte ? »"],"x":"Une question ouverte ne se répond pas par oui ou non : elle fait parler le client sur son besoin."},{"c":"C3.4","t":"Avant de finir l’encaissement, que vérifies-tu ?","a":["Que tous les articles sont passés et que le prix affiché correspond.","La couleur du sac du client.","L’heure de la prochaine livraison.","Le planning de la semaine."],"x":"On vérifie le passage de tous les articles et la concordance des prix pour éviter les litiges."},{"c":"C1.1","e":1,"t":"Le rayon pâtes vend 40 paquets par semaine. Il en reste 25 et la livraison prend une semaine. Faut-il commander maintenant ?","a":["Oui : avec 25 paquets, le rayon sera vide avant la livraison.","Non : il reste encore du stock.","Non : on commande seulement quand le rayon est vide.","Oui, mais seulement 5 paquets."],"x":"Pendant le délai de livraison, on vendra 40 paquets : 25 ne suffisent pas. Il faut commander pour éviter la rupture."},{"c":"C1.4","t":"Une commande click & collect doit être prête à 17 h. Que vérifies-tu en la préparant ?","a":["Les références, les quantités et l’état des produits, puis j’étiquette le colis au nom du client.","Seulement le nom du client.","Le prix total, rien d’autre.","Rien : le client vérifiera."],"x":"Une commande préparée sans erreur évite un retour et un client mécontent."},{"c":"C1.4","e":1,"t":"Commande drive : 3 produits frais, 2 surgelés et 5 produits d’épicerie. Dans quel ordre les prélèves-tu ?","a":["Épicerie d’abord, puis frais, et surgelés en dernier.","Surgelés d’abord, pour ne pas les oublier.","Frais, surgelés, puis épicerie.","Peu importe l’ordre."],"x":"On prélève le froid en dernier pour limiter le temps hors froid (chaîne du froid)."},{"c":"C1.3","t":"En réserve, un carton de produits ménagers est posé sur des denrées alimentaires. Que fais-tu ?","a":["Je sépare les produits : jamais de produits d’entretien au-dessus des aliments.","Rien, les cartons sont fermés.","Je mets les aliments au-dessus du carton.","Je le signale à la fin de la semaine."],"x":"Règle d’hygiène et de sécurité : les produits chimiques sont stockés à part, jamais au-dessus des denrées."},{"c":"C2.3","t":"Tu conditionnes des fruits à la coupe en barquettes. Que dois-tu faire ?","a":["Respecter l’hygiène (gants, plan de travail propre) et étiqueter avec le poids, le prix et la date.","Remplir les barquettes au maximum, sans étiquette.","Mettre une étiquette sans date pour les vendre plus longtemps.","Utiliser les barquettes de la veille."],"x":"Le conditionnement respecte l’hygiène et l’étiquetage obligatoire (poids, prix, date)."},{"c":"C2.5","t":"Tu trouves un emballage vide de rasoirs caché derrière un rayon. Que fais-tu ?","a":["Je le remets à mon responsable : c’est un signe de vol (démarque inconnue).","Je le jette à la poubelle.","Je le remets en rayon.","Je n’y touche pas."],"x":"Les emballages vides signalent un vol : l’information aide à lutter contre la démarque."},{"c":"C2.5","t":"Inventaire : l’ordinateur indique 50 bouteilles, tu en comptes 46. Comment s’appelle cet écart ?","a":["Une démarque (écart d’inventaire) de 4 bouteilles.","Une rupture de stock.","Une marge.","Un surstock."],"x":"L’écart entre stock théorique et stock réel est la démarque."},{"c":"C2.2","t":"La tête de gondole « spécial rentrée » est à moitié vide. Que fais-tu ?","a":["Je la réapprovisionne et je refais le facing.","Je la laisse ainsi jusqu’à la prochaine livraison.","Je mets d’autres produits au hasard.","Je retire la pancarte."],"x":"Une tête de gondole doit rester pleine et attractive : c’est un emplacement très vendeur."},{"c":"C2.4","e":1,"t":"Étiquette : « Riz long 2 kg – 5,00 € ». Quel prix au kilo doit-elle afficher ?","a":["2,50 €/kg","10,00 €/kg","5,00 €/kg","0,40 €/kg"],"x":"Prix au kilo = prix ÷ poids = 5,00 ÷ 2 = 2,50 €/kg."},{"c":"C2.4","t":"Une promotion se termine ce soir. Que fais-tu demain matin, avant l’ouverture ?","a":["Je retire les affiches et étiquettes promo et je remets les prix normaux.","Je laisse les affiches, les clients ne verront pas la différence.","J’attends que la caisse signale l’erreur.","Je retire seulement les affiches de l’entrée."],"x":"Un prix affiché doit correspondre au prix en caisse : la signalétique est mise à jour à temps."},{"c":"C3.1","t":"Avant d’ouvrir ta caisse, que fais-tu ?","a":["Je vérifie le fond de caisse, le matériel (terminal de paiement, rouleaux) et la propreté du poste.","Je regarde mon téléphone en attendant les clients.","J’ouvre et je verrai au fur et à mesure.","Je compte seulement les sacs."],"x":"Préparer son poste évite les attentes et les erreurs pendant le service."},{"c":"C3.2","t":"Un client te parle pendant que tu fais la mise en rayon. Tu…","a":["Arrêtes ta tâche, le regardes et lui réponds avec le sourire.","Continues à ranger en lui répondant dos tourné.","Lui fais signe d’attendre que tu aies fini.","Fais semblant de ne pas l’entendre."],"x":"Le client passe avant la tâche en cours."},{"c":"C3.3","t":"Le client dit : « Je cherche un cadeau pour un enfant de 6 ans, mais je ne m’y connais pas. » Que réponds-tu ?","a":["« Avec plaisir ! Qu’est-ce qu’il aime faire ? Vous avez un budget en tête ? »","« Le rayon jouets est au fond. »","« Prenez ce jeu, il se vend bien. »","« Je ne sais pas, je ne suis pas de ce rayon. »"],"x":"On pose des questions pour découvrir le besoin avant de conseiller."},{"c":"C3.3","t":"Le produit demandé est en rupture en magasin mais disponible sur le site. Que proposes-tu ?","a":["De le commander en ligne avec retrait en magasin (click & collect).","De revenir dans un mois.","D’aller chez un concurrent.","Rien : il n’y en a plus."],"x":"Le parcours omnicanal permet de ne pas perdre la vente."},{"c":"C3.4","e":1,"t":"Achat : 3 articles à 4,20 € et 1 article à 7,50 €. Le client paie avec un billet de 50 €. Combien rends-tu ?","a":["29,90 €","30,10 €","29,10 €","28,90 €"],"x":"3 × 4,20 = 12,60 ; 12,60 + 7,50 = 20,10 € ; 50 − 20,10 = 29,90 €."},{"c":"C3.5","t":"Un client revient : son lait était périmé à l’achat. Que fais-tu ?","a":["Je l’écoute, je m’excuse, je propose l’échange ou le remboursement et je préviens mon responsable.","Je lui dis qu’il aurait dû regarder la date.","Je lui demande de revenir demain.","Je jette le lait sans rien dire."],"x":"Une réclamation courante se traite poliment, avec une solution, et se transmet au responsable."},{"c":"C3.5","e":1,"t":"Un client très énervé élève la voix pour une réclamation que tu ne peux pas régler seul. Que fais-tu ?","a":["Je reste calme, je reformule sa demande et j’appelle mon responsable pour qu’il prenne le relais.","Je lui réponds sur le même ton.","Je lui dis que ce n’est pas mon problème.","Je pars chercher quelqu’un sans rien lui dire."],"x":"Rester calme, montrer qu’on a compris, puis passer le relais : c’est la bonne posture."},{"c":"C1.2","e":1,"t":"Bon de livraison : 12 cartons commandés, 12 livrés, mais un carton est humide et déformé. Qu’écris-tu dans les réserves ?","a":["« 1 carton humide et déformé, contenu non vérifié », avant de signer.","Rien : le nombre de cartons est bon.","« Livraison abîmée ».","« Sous réserve de déballage »."],"x":"Les réserves doivent être précises. « Sous réserve de déballage » ou une mention vague ne protège pas le magasin."}],"comp":{"C1.1":"Participer à la passation des commandes fournisseurs","C1.2":"Réceptionner","C1.3":"Stocker","C1.4":"Préparer les commandes destinées aux clients","C2.1":"Approvisionner, mettre en rayon et ranger selon la nature des produits","C2.2":"Mettre en valeur les produits et l’espace commercial","C2.3":"Participer aux opérations de conditionnement des produits","C2.4":"Installer et mettre à jour la signalétique","C2.5":"Lutter contre la démarque et participer aux opérations d’inventaire","C3.1":"Préparer son environnement de travail","C3.2":"Prendre contact avec le client","C3.3":"Accompagner le parcours client dans un contexte omnicanal","C3.4":"Finaliser la prise en charge du client","C3.5":"Recevoir les réclamations courantes"}},"mrc":{"short":"2nde MRC","full":"Seconde Métiers de la relation client","topics":"Accueil, téléphone, communication, étapes de la vente","err":[{"n":"Client ignoré à l’accueil","a":["Établir le contact tout de suite : regard, sourire, salutation, même occupé (« Je suis à vous dans un instant »).","Terminer sa tâche puis s’occuper du client.","Laisser un collègue s’en charger s’il en a envie.","Attendre que le client s’impatiente."],"doc":{"ti":"Grille client mystère · accueil","sub":"Visite du 28/11 à 11 h","h":["Critère","Observé"],"r":[["Temps avant le premier contact",{"c":"15 secondes","a":"3 minutes"}],["Signe de prise en compte",{"c":"Oui (« je suis à vous »)","a":"Non"}],["Regard et sourire",{"c":"Oui","a":"Non"}],["Prise en charge",{"c":"Complète","a":"Écourtée"}]],"f":[{"c":"Note : 17/20","a":"Note : 6/20"}],"q":{"a":"Oui : le client a attendu 3 minutes sans aucun signe de prise en compte.","d":["Oui : la visite a eu lieu un jour de forte affluence.","Oui : le client aurait dû appeler avant de venir."],"xa":"On établit le contact tout de suite, même occupé : regard, sourire, « je suis à vous ».","xc":"Contact rapide et chaleureux : l’accueil est conforme."}},"c":"C1.1"},{"n":"Appel téléphonique mal pris","a":["Décrocher rapidement, présenter l’entreprise et son prénom, reformuler et noter le message.","Décrocher par un simple « Allô ? ».","Laisser sonner si on est occupé.","Mettre en attente sans prévenir."],"doc":{"ti":"Transcription d’un appel entrant","sub":"Enregistrement qualité du 27/11","dl":[["Employé",{"c":"« Le Comptoir, Inès à l’appareil, bonjour ! »","a":"« Allô ? »"}],["Client","« Bonjour, je voudrais parler au responsable du rayon jardin. »"],["Employé",{"c":"« Il est absent. Puis-je prendre un message ? »","a":"« Il est pas là. Rappelez plus tard. »"}],["Client",{"c":"« Oui : M. Durand, 06 12 34 56 78, à rappeler avant 17 h. »","a":"« Bon… au revoir. »"}],["Employé",{"c":"« Je note : M. Durand, 06 12 34 56 78, avant 17 h. C’est bien cela ? »","a":"(raccroche)"}]],"f":[],"q":{"a":"Oui : pas de présentation, pas de message pris, le client est perdu.","d":["Oui : l’appel a duré moins d’une minute.","Oui : le client n’a pas dit bonjour."],"xa":"Il faut présenter l’entreprise, proposer de prendre un message et le reformuler.","xc":"Présentation complète, message pris et reformulé : appel bien traité."}},"c":"C1.1"},{"n":"Client mal orienté","a":["Écouter la demande, la reformuler, puis accompagner le client vers le bon service ou la bonne personne.","Indiquer un service au hasard pour gagner du temps.","Dire « ce n’est pas ici » sans autre explication.","Donner un numéro de téléphone sans vérifier."],"doc":{"ti":"Témoignage d’une cliente","sub":"Recueilli par le service client le 26/11","dl":[["Cliente","« Je viens retirer ma commande passée sur internet. »"],["Employé",{"c":"« Le retrait se fait au drive, je vous y accompagne. »","a":"« C’est à la caisse 4, au fond. »"}],["Cliente",{"c":"« Merci, c’est parfait ! »","a":"(à la caisse 4) « Ici on ne fait pas les retraits. » … « J’ai fait trois services en 20 minutes ! »"}]],"f":[],"q":{"a":"Oui : la cliente a été envoyée au mauvais endroit et a perdu 20 minutes.","d":["Oui : la cliente aurait dû se faire livrer.","Oui : la caisse 4 aurait dû être fermée."],"xa":"Il faut écouter la demande, vérifier, puis accompagner vers le bon service.","xc":"La demande est bien comprise et la cliente accompagnée : orientation conforme."}},"c":"C1.3"},{"n":"Posture fermée","a":["Adopter une posture d’ouverture : face au client, bras décroisés, sourire, regard.","Rester assis derrière l’écran sans lever les yeux.","Croiser les bras pour paraître sérieux.","Parler en regardant son téléphone."],"doc":{"ti":"Fiche d’observation du tuteur","sub":"Poste accueil · 25/11","h":["Élément observé","Constat"],"r":[["Position",{"c":"Debout, face au client","a":"Assis, de profil"}],["Bras",{"c":"Décroisés, mains visibles","a":"Croisés"}],["Regard",{"c":"Vers le client","a":"Vers l’écran"}],["Sourire",{"c":"Oui","a":"Non"}]],"f":[{"c":"Avis du tuteur : posture accueillante.","a":"Avis du tuteur : les clients n’osent pas s’adresser à l’accueil."}],"q":{"a":"Oui : la posture est fermée (assis de profil, bras croisés, regard sur l’écran).","d":["Oui : le tuteur aurait dû observer un autre jour.","Oui : on ne doit jamais être debout à l’accueil."],"xa":"La posture d’ouverture invite le client à s’adresser à nous.","xc":"Posture ouverte et engageante : conforme."}},"c":"C1.1"},{"n":"Jargon incompréhensible","a":["Utiliser des mots simples adaptés au client et vérifier qu’il a compris.","Employer le vocabulaire technique pour paraître expert.","Parler plus vite pour finir plus tôt.","Répéter la même phrase plus fort."],"doc":{"ti":"Échange au rayon multimédia","sub":"Noté par un client mystère le 24/11","dl":[["Client (75 ans)","« Ce téléviseur marchera-t-il avec mon décodeur ? »"],["Vendeur",{"c":"« Oui : vous branchez le câble de votre décodeur ici, et c’est tout. Je vous montre ? »","a":"« Il est full HD, HDR10, 4K UHD, avec trois ports HDMI 2.1 et l’eARC, ça matche direct. »"}],["Client",{"c":"« Ah, très bien, je le prends ! »","a":"« Euh… je vais réfléchir. »"}]],"f":[],"q":{"a":"Oui : le vendeur emploie un jargon technique que le client ne comprend pas.","d":["Oui : le client est trop âgé pour ce produit.","Oui : le vendeur aurait dû parler de la garantie."],"xa":"On adapte son vocabulaire au client et on vérifie qu’il a compris.","xc":"Explication simple et proposition de démonstration : communication adaptée."}},"c":"C1.3"},{"n":"Besoin non reformulé","a":["Reformuler la demande du client pour vérifier qu’on l’a bien comprise avant de proposer une solution.","Proposer le produit le plus cher tout de suite.","Couper la parole pour aller plus vite.","Deviner le besoin sans poser de question."],"doc":{"ti":"Échange au rayon cuisine","sub":"Noté par un client mystère le 23/11","dl":[["Cliente","« Je cherche un cadeau pour ma mère qui adore cuisiner, environ 30 €. »"],["Vendeuse",{"c":"« Si je comprends bien, un cadeau autour de la cuisine, pour 30 € environ ? »","a":"« Tenez, ce robot à 149 € est top ! »"}],["Cliente",{"c":"« Exactement ! »","a":"« Ce n’est pas du tout ce que j’ai demandé… »"}]],"f":[],"q":{"a":"Oui : la vendeuse n’a pas reformulé et propose un produit hors budget.","d":["Oui : la cliente aurait dû préciser la marque.","Oui : 30 € est un budget trop faible."],"xa":"Reformuler permet de vérifier le besoin avant de proposer.","xc":"La demande est reformulée avec le budget : besoin bien identifié."}},"c":"C1.2"}],"q":[{"c":"C1.1","t":"La règle des « 4 × 20 » de l’accueil désigne…","a":["Les 20 premières secondes, 20 premiers mots, 20 premiers gestes, 20 cm de visage.","20 clients par heure pendant 4 heures.","4 minutes d’attente au maximum pour 20 clients.","20 % de remise pour 4 achats."],"x":"Les premiers instants comptent : on n’a pas de deuxième chance de faire une bonne première impression."},{"c":"C1.1","t":"Tu es avec un client quand un deuxième arrive. Que fais-tu ?","a":["Je lui fais signe ou je dis « Je suis à vous dans un instant ».","Je l’ignore jusqu’à la fin.","Je laisse le premier client pour le second.","Je soupire pour montrer que je suis occupé."],"x":"On signale au second client qu’on l’a vu, sans abandonner le premier."},{"c":"C1.1","t":"Quelle tenue est adaptée à l’accueil ?","a":["Une tenue propre, correcte et conforme aux règles de l’entreprise.","La tenue la plus à la mode.","Une tenue de sport, plus confortable.","Peu importe, seul le sourire compte."],"x":"La tenue fait partie de l’image de l’entreprise."},{"c":"C1.1","t":"Quelle est la bonne formule pour décrocher le téléphone ?","a":["« Magasin Le Comptoir, Inès à l’appareil, bonjour ! »","« Allô ? »","« Oui ? »","« C’est pour quoi ? »"],"x":"Formule complète : nom de l’entreprise, prénom, salutation."},{"c":"C1.1","t":"Tu dois mettre un correspondant en attente. Tu…","a":["Lui demandes son accord et le remercies de patienter.","Appuies sur « attente » sans rien dire.","Poses le combiné sur le comptoir.","Lui dis de rappeler plus tard."],"x":"On demande l’accord, on indique la durée et on remercie au retour."},{"c":"C1.1","t":"La communication non verbale, c’est…","a":["Les gestes, le regard, la posture, les expressions du visage.","Les messages écrits.","Le vocabulaire utilisé.","Le ton de la voix seulement."],"x":"Le corps parle autant que les mots : il doit être cohérent avec le discours."},{"c":"C1.2","t":"Reformuler, c’est…","a":["Redire avec ses propres mots ce que le client a dit pour vérifier qu’on a compris.","Répéter mot pour mot ce que dit le client.","Changer de sujet.","Corriger les fautes du client."],"x":"Exemple : « Si je comprends bien, vous cherchez… »"},{"c":"C1.2","t":"Quelle attitude montre une écoute active ?","a":["Regarder le client, hocher la tête, prendre des notes.","Regarder son écran pendant qu’il parle.","Préparer sa réponse sans l’écouter.","Lui couper la parole pour gagner du temps."],"x":"L’écoute active montre au client qu’il est pris en compte."},{"c":"C1.1","t":"Quel mot vaut-il mieux éviter face à un client ?","a":["« Problème »","« Bien sûr »","« Avec plaisir »","« Je m’en occupe »"],"x":"On privilégie les mots positifs : « situation », « question », « solution »."},{"c":"C1.3","t":"Dans quel ordre se déroule une vente ?","a":["Accueil – découverte des besoins – argumentation – conclusion – prise de congé.","Argumentation – accueil – conclusion – découverte.","Découverte – encaissement – accueil – argumentation.","Conclusion – accueil – argumentation – prise de congé."],"x":"Ce sont les grandes étapes de l’entretien de vente."},{"c":"C1.2","t":"Une question fermée appelle une réponse…","a":["Par oui ou par non.","Longue et détaillée.","Écrite.","Chiffrée uniquement."],"x":"Les questions fermées servent à confirmer ; les ouvertes à découvrir."},{"c":"C1.2","t":"À quoi sert la phase de découverte ?","a":["À identifier les besoins et les motivations du client.","À présenter tous les produits du magasin.","À encaisser plus vite.","À parler de soi."],"x":"Sans découverte, impossible de proposer le bon produit."},{"c":"C1.4","t":"La prise de congé sert à…","a":["Laisser une bonne dernière impression et donner envie de revenir.","Faire partir le client rapidement.","Vérifier le stock.","Demander au client son adresse."],"x":"Remercier, saluer, souhaiter une bonne journée : la relation continue après l’achat."},{"c":"C1.4","t":"Un client est en colère. Quelle est la première chose à faire ?","a":["L’écouter sans l’interrompre et rester calme.","Lui expliquer qu’il a tort.","Appeler la sécurité.","Lui répondre sur le même ton."],"x":"Laisser le client s’exprimer fait baisser la tension ; ensuite on reformule et on cherche une solution."},{"c":"C1.3","t":"Le client demande un service qui ne dépend pas de toi. Tu…","a":["L’orientes vers la bonne personne en expliquant pourquoi.","Lui dis que ce n’est pas ton travail.","Inventes une réponse.","Le fais attendre sans explication."],"x":"Bien orienter, c’est aussi rendre service."},{"c":"C2.1","t":"Les coordonnées d’un client (téléphone, e-mail)…","a":["Ne se collectent qu’avec son accord et pour un usage précis.","Peuvent être données à n’importe quel partenaire.","Se notent sur un papier laissé à l’accueil.","Se publient sur les réseaux du magasin."],"x":"Le RGPD protège les données personnelles des clients."},{"c":"C2.2","t":"Tu prends un message pour ta responsable. Que doit-il contenir ?","a":["Le nom du correspondant, ses coordonnées, l’objet, la date, l’heure et ton nom.","Seulement le prénom du correspondant.","Un résumé de ce que tu as pensé de l’appel.","Rien : tu lui diras de mémoire."],"x":"Un message complet permet de rappeler sans perdre d’information."},{"c":"C2.2","e":1,"t":"Message : « M. Diallo, de Batiplus, rappellera jeudi pour la livraison. » Que manque-t-il pour que ta responsable puisse le rappeler ?","a":["Son numéro de téléphone.","Le prénom de ta responsable.","Le nom du magasin.","Rien, le message est complet."],"x":"Sans coordonnées, impossible de rappeler. Il manque aussi la date et l’heure de l’appel."},{"c":"C2.1","t":"Un client te donne son e-mail pour recevoir sa facture. Peux-tu l’utiliser pour lui envoyer des publicités ?","a":["Non, pas sans son accord.","Oui, puisqu’il l’a donné.","Oui, si c’est pour une bonne promotion.","Oui, une fois par mois seulement."],"x":"Les données sont collectées pour un usage précis : pour la publicité, il faut son consentement (RGPD)."},{"c":"C1.1","t":"Un client entre avec une poussette et n’arrive pas à passer la porte. Que fais-tu ?","a":["Je vais lui tenir la porte en le saluant.","Je le regarde faire.","Je lui dis qu’il y a une autre entrée.","J’attends qu’il me demande de l’aide."],"x":"L’accueil commence par un geste de service spontané."},{"c":"C1.1","t":"Au téléphone, le client ne te voit pas. Comment montrer ton amabilité ?","a":["En souriant vraiment : le sourire s’entend dans la voix.","En parlant très fort.","En parlant très vite.","Ce n’est pas possible au téléphone."],"x":"La voix transmet l’attitude : sourire, articuler, adapter son débit."},{"c":"C1.2","t":"Le client dit : « Je cherche un manteau chaud. » Quelle question t’aide le plus à découvrir son besoin ?","a":["« Vous le porterez dans quelles occasions ? »","« Vous voulez du noir ? »","« Vous avez vu nos promotions ? »","« C’est tout ? »"],"x":"Une question ouverte sur l’usage révèle le vrai besoin."},{"c":"C1.2","e":1,"t":"Le client dit : « Je veux un ordinateur pas trop cher pour mon fils qui entre au lycée. » Quelle reformulation est la plus complète ?","a":["« Vous cherchez un ordinateur pour le travail scolaire de votre fils, avec un budget limité, c’est bien ça ? »","« Vous voulez un ordinateur. »","« C’est pour jouer ? »","« Notre modèle le moins cher est à 299 €. »"],"x":"Une bonne reformulation reprend l’usage, l’utilisateur et le budget."},{"c":"C1.3","t":"Le produit demandé n’existe pas en magasin. Tu…","a":["Proposes une solution : produit équivalent, commande ou achat sur le site.","Dis simplement qu’il n’y en a pas.","Conseilles d’aller chez un concurrent.","Changes de sujet."],"x":"Proposer une solution adaptée évite de perdre le client."},{"c":"C1.3","t":"Le client hésite entre deux modèles. Que fais-tu ?","a":["Je rappelle ses besoins et je montre lequel y répond le mieux.","Je choisis à sa place le plus cher.","Je le laisse réfléchir seul sans rien dire.","Je lui dis que les deux sont pareils."],"x":"On aide à décider en s’appuyant sur les besoins exprimés."},{"c":"C1.3","e":1,"t":"Le client dit : « Je n’ai pas le temps de revenir chercher ma commande. » Quelle solution omnicanale proposer ?","a":["La livraison à domicile ou en point relais.","De revenir quand il aura le temps.","D’envoyer quelqu’un d’autre sans prévenir.","D’annuler sa commande."],"x":"Le parcours omnicanal offre plusieurs modes de retrait et de livraison."},{"c":"C1.4","t":"Après un achat important, comment assurer le suivi de la relation client ?","a":["En prenant de ses nouvelles (appel ou e-mail de satisfaction) quelques jours après.","En ne le recontactant jamais.","En l’appelant tous les jours.","En lui envoyant toutes les publicités du magasin."],"x":"Le suivi après-vente renforce la confiance et la fidélité."},{"c":"C1.4","e":1,"t":"Le client dit : « La dernière fois, personne ne m’a rappelé ! » Que réponds-tu ?","a":["« Je suis désolée, je comprends votre agacement. Je note votre demande et je vous rappelle moi-même avant ce soir. »","« Ce n’est pas moi qui étais là. »","« Il fallait rappeler vous-même. »","« Ça arrive, vous savez. »"],"x":"On reconnaît le problème, on s’engage personnellement et on fixe un délai."},{"c":"C1.1","t":"Un client malentendant s’adresse à toi. Que fais-tu ?","a":["Je le regarde en face, je parle clairement sans crier, et j’écris si besoin.","Je parle très fort.","Je fais appel à quelqu’un d’autre sans lui expliquer.","Je lui tends un papier sans rien dire."],"x":"L’accueil s’adapte à chaque public."},{"c":"C1.1","e":1,"t":"File d’attente à l’accueil : 5 personnes et tu es seule. Que fais-tu ?","a":["Je salue chacun du regard, j’annonce le temps d’attente et j’appelle un collègue en renfort.","Je m’occupe du premier sans regarder les autres.","Je demande aux clients de revenir plus tard.","Je vais plus vite en écourtant chaque échange."],"x":"Prendre en compte chaque client et chercher du renfort limite l’insatisfaction."},{"c":"C2.2","t":"Ta collègue reprend ton poste. Que lui transmets-tu ?","a":["Les demandes en cours et les informations importantes, à l’oral et par écrit.","Rien, elle verra bien.","Seulement les bonnes nouvelles.","Ton avis sur les clients."],"x":"La transmission d’information assure la continuité du service."},{"c":"C2.1","t":"Plusieurs clients se plaignent de l’attente en caisse. Que fais-tu de cette information ?","a":["Je la note et je la fais remonter à mon responsable.","Rien, ce n’est pas mon rôle.","J’en parle seulement à mes collègues.","Je leur conseille de venir à un autre moment."],"x":"Les remarques des clients sont des informations utiles à l’entreprise."},{"c":"C1.3","t":"Quelle phrase est la plus professionnelle quand tu ne connais pas la réponse ?","a":["« Je me renseigne et je reviens vers vous. »","« Je sais pas. »","« C’est pas moi qui gère ça. »","« Faut voir avec quelqu’un d’autre. »"],"x":"On ne laisse jamais le client sans solution."},{"c":"C1.4","t":"Un client repart sans rien acheter. Tu…","a":["Le salues aimablement et l’invites à revenir.","L’ignores puisqu’il n’a rien acheté.","Lui demandes pourquoi il n’achète pas.","Soupires."],"x":"La prise de congé compte même sans achat : il reviendra peut-être."}],"comp":{"C1.1":"Prendre contact avec le client","C1.2":"Identifier le besoin du client","C1.3":"Proposer une solution adaptée au parcours client","C1.4":"Assurer le suivi de la relation client","C2.1":"Collecter et traiter l’information","C2.2":"Diffuser l’information"}},"p1":{"short":"1re MCVA","full":"Première bac pro MCV option A","topics":"Vente conseil, suivi des ventes, fidélisation, merchandising","err":[{"n":"Objection prix mal traitée","a":["Accueillir l’objection, la reformuler puis y répondre avec une technique adaptée (fractionnement du prix, rapport qualité-prix).","Baisser le prix immédiatement.","Dire au client qu’il se trompe.","Ignorer l’objection et continuer l’argumentation."],"doc":{"ti":"Écoute d’un entretien de vente","sub":"Rayon literie · 30/11","dl":[["Client","« 899 € ce matelas ? C’est trop cher. »"],["Vendeur",{"c":"« Je comprends. Il est garanti 10 ans : cela fait moins de 25 centimes par nuit pour bien dormir. »","a":"« Ben, c’est le prix. Sinon il y a moins cher ailleurs. »"}],["Client",{"c":"« Vu comme ça… je le prends. »","a":"« D’accord, j’y vais. »"}]],"f":[],"q":{"a":"Oui : l’objection prix n’est pas traitée et le client part chez la concurrence.","d":["Oui : le vendeur aurait dû baisser le prix.","Oui : le client n’aurait pas dû parler du prix."],"xa":"On accueille l’objection puis on y répond (ici le fractionnement du prix).","xc":"Objection traitée par le fractionnement du prix : vente conclue."}},"c":"C1.2"},{"n":"PLV absente pendant la promotion","a":["Installer la PLV et le balisage promotionnel prévus par le plan d’animation avant le début de l’opération.","Annoncer la promotion seulement à la caisse.","Attendre que les clients demandent s’il y a des promotions.","Mettre la PLV en réserve pour ne pas encombrer."],"doc":{"ti":"Check-list d’ouverture · opération « Semaine du goût »","sub":"Contrôle du 1er jour, 9 h","h":["Élément","Prévu","Constat"],"r":[["Affiches à l’entrée","2",{"c":"Posées","a":"Non posées (en réserve)"}],["Stop-rayons promo","12",{"c":"Posés","a":"Non posés"}],["Têtes de gondole","2","Implantées"],["Étiquettes prix promo","25",{"c":"Posées","a":"Manquantes"}]],"f":[{"c":"Visa : Mme Lilas – opération prête.","a":"Visa : —"}],"q":{"a":"Oui : la PLV et le balisage promo ne sont pas installés le jour de l’opération.","d":["Oui : il y a trop de stop-rayons prévus.","Oui : les têtes de gondole ne devraient pas servir aux promotions."],"xa":"Sans PLV ni balisage, les clients ne voient pas l’opération.","xc":"Tout le matériel promotionnel est en place : opération prête."}},"c":"C4A.2"},{"n":"Implantation illogique","a":["Implanter selon une logique client (univers, famille, sous-famille) en respectant le planogramme.","Ranger les produits par ordre d’arrivée.","Placer les produits là où il reste de la place.","Classer les produits par fournisseur, au hasard des rayons."],"doc":{"ti":"Planogramme · rayon hygiène, élément 3","sub":"Mis à jour le 28/11","h":["Niveau","Produits implantés"],"r":[["Haut",{"c":"Shampoings grands formats","a":"Packs de lessive 5 L"}],["Yeux",{"c":"Shampoings les plus vendus","a":"Piles et dentifrice"}],["Mains",{"c":"Après-shampoings","a":"Shampoings"}],["Bas",{"c":"Recharges et lots","a":"Après-shampoings"}]],"f":[],"q":{"a":"Oui : produits mélangés sans logique et charges lourdes en hauteur.","d":["Oui : les shampoings ne devraient pas être au niveau des mains.","Oui : un rayon ne doit avoir que trois niveaux."],"xa":"On implante par famille, logique client, et on met les charges lourdes en bas.","xc":"Famille regroupée, meilleures ventes au niveau des yeux, lots en bas : implantation cohérente."}},"c":"C4A.2"},{"n":"Réclamation non suivie","a":["Écouter, s’excuser, proposer une solution, puis enregistrer la réclamation pour assurer son suivi.","Promettre de rappeler sans rien noter.","Renvoyer le client vers le site internet.","Dire que le magasin n’est pas responsable."],"doc":{"ti":"Registre des réclamations","sub":"Accueil · novembre","h":["Date","Client","Motif","Solution","Suivi"],"r":[["18/11","M. Petit","Colis incomplet","Pièce renvoyée","Client satisfait"],["25/11","Mme Bernard","Aspirateur en panne",{"c":"Échange en magasin","a":"—"},{"c":"Rappelée le 27/11 : satisfaite","a":"—"}]],"f":[],"q":{"a":"Oui : la réclamation de Mme Bernard n’a ni solution ni suivi.","d":["Oui : M. Petit aurait dû être remboursé.","Oui : les réclamations ne doivent pas être notées."],"xa":"Une réclamation se traite et se suit jusqu’à la satisfaction du client.","xc":"Chaque réclamation a une solution et un suivi."}},"c":"C2.3"},{"n":"Vente additionnelle oubliée","a":["Proposer un produit complémentaire lié à l’achat principal avant de conclure.","Proposer n’importe quel produit en promotion.","Ne rien proposer pour ne pas déranger.","Insister sur un produit sans lien avec l’achat."],"doc":{"ti":"Extraits de tickets · rayon informatique","sub":"Ventes de Mlle Corail, samedi 30/11","h":["Ticket","Articles","Montant"],"r":[["n° 1182",{"c":"Imprimante + cartouches + câble USB","a":"Imprimante"},{"c":"142,90 €","a":"89,90 €"}],["n° 1190",{"c":"Ordinateur + housse + souris","a":"Ordinateur"},{"c":"648,90 €","a":"599,00 €"}],["n° 1204",{"c":"Tablette + coque","a":"Tablette"},{"c":"268,00 €","a":"249,00 €"}]],"f":[],"q":{"a":"Oui : aucune vente additionnelle sur des produits qui en appellent (cartouches, housse, coque).","d":["Oui : les montants sont trop élevés.","Oui : il y a trop peu de tickets."],"xa":"Les produits complémentaires répondent à un vrai besoin et augmentent le panier moyen.","xc":"Chaque vente est complétée par un produit utile : ventes additionnelles réalisées."}},"c":"C1.2"},{"n":"Indicateurs de vente non suivis","a":["Suivre régulièrement CA, panier moyen et taux de transformation et les comparer aux objectifs.","Regarder le CA une fois par an.","Se fier à son impression.","Compter uniquement le nombre de visiteurs."],"doc":{"ti":"Tableau de bord · rayon maison","sub":"Semaine 48","h":["Indicateur","Objectif","Réalisé","Analyse"],"r":[["CA","12 000 €",{"c":"11 400 €","a":"?"},{"c":"−5 % : météo","a":"—"}],["Panier moyen","35 €",{"c":"33 €","a":"?"},{"c":"Ventes additionnelles à relancer","a":"—"}],["Taux de transformation","30 %",{"c":"28 %","a":"?"},{"c":"Manque de personnel samedi","a":"—"}]],"f":[{"c":"Mis à jour le 1/12 par Mme Ambre","a":"Dernière mise à jour : 12 septembre"}],"q":{"a":"Oui : les indicateurs ne sont plus suivis depuis septembre.","d":["Oui : les objectifs sont trop élevés.","Oui : le panier moyen ne sert à rien."],"xa":"Sans suivi des indicateurs, impossible de réagir à une baisse des ventes.","xc":"Indicateurs calculés, comparés aux objectifs et analysés."}},"c":"C4A.3"}],"q":[{"c":"C1.2","t":"Que signifie SONCAS ?","a":["Sécurité, Orgueil, Nouveauté, Confort, Argent, Sympathie.","Service, Offre, Nouveauté, Client, Achat, Solution.","Sourire, Observation, Négociation, Conclusion, Accueil, Suivi.","Sécurité, Originalité, Norme, Conseil, Argent, Satisfaction."],"x":"SONCAS classe les motivations d’achat pour adapter ses arguments."},{"c":"C1.2","t":"Dans la méthode CAP pour argumenter, le « A » signifie…","a":["Avantage","Achat","Accueil","Argent"],"x":"Caractéristique – Avantage pour le client – Preuve."},{"c":"C1.2","t":"Le client dit « c’est trop cher ». La technique du fractionnement consiste à…","a":["Ramener le prix à une durée d’utilisation (« moins de 50 centimes par jour »).","Proposer de payer en plusieurs magasins.","Diviser la remise par deux.","Comparer avec un produit moins cher."],"x":"On rend le prix plus acceptable en le rapportant à l’usage."},{"c":"C1.2","t":"Un client achète un smartphone. Quelle vente additionnelle est la plus pertinente ?","a":["Une coque et un verre trempé.","Une machine à café.","Un deuxième smartphone identique.","Une carte cadeau d’un autre magasin."],"x":"La vente additionnelle complète l’achat principal et répond à un vrai besoin."},{"c":"C1.2","t":"Le client a la motivation « Sécurité ». Quel argument choisir ?","a":["« Il est garanti 3 ans et testé contre les chocs. »","« C’est la toute dernière nouveauté. »","« Toutes les stars l’ont. »","« C’est le moins cher du rayon. »"],"x":"Sécurité = besoin d’être rassuré : garanties, tests, fiabilité."},{"c":"C1.3","t":"Lequel est un signal d’achat ?","a":["Le client demande les délais de livraison.","Le client regarde sa montre.","Le client dit qu’il va réfléchir.","Le client compare avec un autre magasin."],"x":"Quand le client se projette (livraison, paiement), c’est le moment de conclure."},{"c":"C2.1","t":"Un client attend sa commande depuis 10 jours de plus que prévu. Que fais-tu ?","a":["Je consulte le suivi de commande, je l’informe et je lui propose une solution.","Je lui dis de patienter encore.","Je lui donne le numéro du transporteur.","J’annule la commande sans le prévenir."],"x":"Le suivi de commande et l’information du client font partie du suivi des ventes."},{"c":"C2.3","t":"Un client veut rendre un article acheté en magasin, sans défaut. Quelle est la règle ?","a":["Le magasin n’est pas obligé de le reprendre, sauf si sa politique commerciale le prévoit.","Le magasin doit toujours rembourser sous 14 jours.","Le client a droit à un échange sous 30 jours.","Le remboursement est obligatoire avec le ticket."],"x":"Le droit de rétractation de 14 jours concerne la vente à distance, pas l’achat en magasin."},{"c":"C2.2","t":"Lequel est un service associé à la vente ?","a":["La livraison à domicile.","La PLV.","Le planogramme.","Le facing."],"x":"Livraison, installation, SAV, garantie, retouches… sont des services associés."},{"c":"C2.2","t":"Durée de la garantie légale de conformité pour un produit neuf ?","a":["2 ans","6 mois","1 an","5 ans"],"x":"La garantie légale de conformité couvre un produit neuf pendant 2 ans."},{"c":"C3.2","t":"Lequel est un outil de fidélisation ?","a":["La carte de fidélité avec avantages cumulés.","Le bon de livraison.","Le planogramme.","Le stop-rayon."],"x":"Carte, offres personnalisées, newsletter, club client : on fidélise par des avantages."},{"c":"C3.2","t":"Pourquoi fidéliser un client coûte-t-il moins cher que d’en conquérir un nouveau ?","a":["Il connaît déjà le magasin et revient sans grosse dépense de prospection.","Parce qu’il achète toujours en promotion.","Parce qu’il ne demande jamais de conseil.","Ce n’est pas vrai, c’est l’inverse."],"x":"Conquérir un client demande beaucoup d’actions (publicité, prospection) ; le garder coûte moins."},{"c":"C3.1","t":"Pour envoyer une newsletter à un client, il faut…","a":["Son consentement.","Son numéro de carte bancaire.","L’accord du directeur seulement.","Rien de particulier."],"x":"Le RGPD impose le consentement pour la prospection par e-mail."},{"c":"C4A.2","t":"Qu’est-ce qu’un planogramme ?","a":["Le plan d’implantation des produits dans un linéaire.","Le planning de l’équipe.","Le plan d’évacuation du magasin.","Le calendrier des promotions."],"x":"Il indique la place, le nombre de facings et le niveau de chaque produit."},{"c":"C4A.2","t":"À quel niveau un produit se vend-il le mieux ?","a":["Au niveau des yeux.","Au niveau du sol.","Tout en haut du rayon.","En réserve."],"x":"Niveau des yeux et des mains : les niveaux les plus vus et les plus vendeurs."},{"c":"C4A.2","t":"À quoi sert surtout une tête de gondole ?","a":["Mettre en avant une promotion, une nouveauté ou un produit de saison.","Ranger les produits invendus.","Stocker les cartons vides.","Afficher le règlement intérieur."],"x":"Très visible, elle déclenche des achats d’impulsion."},{"c":"C4A.2","t":"Comment « réchauffer » une zone froide du magasin ?","a":["Y placer des produits d’appel ou une animation.","La fermer au public.","Y baisser la lumière.","Y mettre les produits les moins vendus."],"x":"Les produits d’appel et les animations attirent les clients vers les zones peu fréquentées."},{"c":"C4A.3","t":"CA = 4 800 €, 160 tickets de caisse. Quel est le panier moyen ?","a":["30 €","25 €","48 €","3 €"],"x":"Panier moyen = CA ÷ nombre de tickets = 4 800 ÷ 160 = 30 €."},{"c":"C4A.3","t":"120 visiteurs, 30 acheteurs. Quel est le taux de transformation ?","a":["25 %","30 %","40 %","4 %"],"x":"Taux de transformation = acheteurs ÷ visiteurs × 100 = 30 ÷ 120 × 100 = 25 %."},{"c":"C1.1","t":"Pour une veille concurrentielle, tu relèves les prix d’un concurrent. Quel outil utiliser ?","a":["Une grille de relevé de prix datée, avec les mêmes références.","Ta mémoire.","Une photo floue du rayon.","Le catalogue de l’an dernier."],"x":"Un relevé comparable (mêmes produits, même date) permet d’analyser les écarts."},{"c":"C1.1","e":1,"t":"Un concurrent vend le même casque 79 € ; vous, 89 €. Le client l’a vu. Quelle réponse est la plus professionnelle ?","a":["Je mets en avant ce que nous apportons en plus (garantie, conseil, retrait immédiat) et je vérifie si l’enseigne pratique l’alignement de prix.","Je baisse le prix à 79 € de ma propre initiative.","Je dis que le concurrent vend des contrefaçons.","Je lui conseille d’aller chez le concurrent."],"x":"On valorise l’offre globale et on respecte la politique commerciale de l’enseigne."},{"c":"C1.2","t":"Le client dit : « Je vais réfléchir. » Que réponds-tu ?","a":["« Bien sûr. Qu’est-ce qui vous fait hésiter ? »","« D’accord, au revoir. »","« Il n’en restera plus demain. »","« Vous avez tort. »"],"x":"« Je vais réfléchir » cache souvent une objection : on la fait exprimer pour y répondre."},{"c":"C1.2","e":1,"t":"Le client a la motivation « Confort ». Quel argument choisir pour ce canapé ?","a":["« Son assise à mémoire de forme épouse le corps : vous serez parfaitement installé. »","« Il est garanti 5 ans. »","« C’est la nouveauté de la saison. »","« Il est en promotion cette semaine. »"],"x":"Confort → bien-être et facilité d’usage. Garantie = Sécurité, nouveauté = Nouveauté, promotion = Argent."},{"c":"C1.3","t":"Le client a choisi son produit. Quelle étape reste-t-il ?","a":["Conclure : confirmer le choix, encaisser et organiser la livraison ou le retrait.","Recommencer la présentation.","Lui présenter un autre produit plus cher.","Rien : il se débrouille."],"x":"L’exécution de la vente comprend l’encaissement et les modalités de mise à disposition."},{"c":"C2.1","t":"Un client demande où en est sa commande en ligne. Que fais-tu ?","a":["Je consulte le suivi avec son numéro de commande et je l’informe précisément.","Je lui dis d’attendre.","Je lui donne une date au hasard.","Je lui dis de voir sur internet."],"x":"Le suivi de commande rassure le client et évite une réclamation."},{"c":"C2.4","t":"Quelle question permet de mesurer la satisfaction après un achat ?","a":["« Sur 10, recommanderiez-vous notre magasin à un proche ? »","« Vous avez trouvé ça cher ? »","« Vous reviendrez quand ? »","« Vous connaissez nos concurrents ? »"],"x":"La recommandation est un indicateur simple et utilisé de satisfaction."},{"c":"C2.3","e":1,"t":"Une cliente rapporte un grille-pain qui ne fonctionne plus après 3 mois. Que fais-tu ?","a":["J’applique la garantie légale de conformité : réparation ou remplacement, sans frais pour elle.","Je refuse : il fallait prendre l’extension de garantie.","Je la renvoie vers le fabricant.","Je propose une réparation payante."],"x":"Un produit neuf est couvert 2 ans par la garantie légale de conformité, et c’est le vendeur qui la doit."},{"c":"C3.1","t":"Pourquoi faut-il tenir le fichier clients à jour ?","a":["Pour contacter les bons clients avec des offres adaptées et éviter les erreurs.","Pour le revendre.","Ce n’est pas utile.","Pour savoir où habitent les clients."],"x":"Un fichier fiable est la base des actions de fidélisation."},{"c":"C3.2","t":"Laquelle est une action de fidélisation ?","a":["Envoyer un bon d’anniversaire aux clients porteurs de la carte.","Changer la vitrine.","Baisser tous les prix pour tout le monde.","Distribuer des prospectus dans la rue."],"x":"Elle cible des clients existants et les invite à revenir."},{"c":"C3.3","e":1,"t":"Opération « double points » : 500 clients ciblés, 75 sont venus en profiter. Quel est le taux de retour ?","a":["15 %","7,5 %","75 %","20 %"],"x":"75 ÷ 500 × 100 = 15 %."},{"c":"C4A.1","t":"À la réception, à quoi sert le contrôle qualitatif ?","a":["À vérifier l’état des produits : casse, dates, conformité.","À compter les colis.","À calculer le prix de vente.","À ranger la réserve."],"x":"Le contrôle quantitatif compte, le contrôle qualitatif vérifie l’état et la conformité."},{"c":"C4A.1","e":1,"t":"Stock minimum = 20, ventes = 10 par jour, délai de livraison = 3 jours. Quel est le stock d’alerte ?","a":["50","30","23","60"],"x":"Stock d’alerte = stock minimum + consommation pendant le délai = 20 + 10 × 3 = 50."},{"c":"C4A.2","t":"Les stop-rayons de la promotion de la semaine dernière sont encore en place. Que fais-tu ?","a":["Je les retire et je mets à jour le balisage.","Je les laisse : ils attirent l’œil.","J’attends qu’un client se plaigne.","Je les retourne face au mur."],"x":"Une information prix périmée induit le client en erreur."},{"c":"C4A.3","t":"Quelle action peut attirer de nouveaux clients ?","a":["Une animation en magasin annoncée sur les réseaux sociaux.","Une carte de fidélité réservée aux clients actuels.","Un ticket de caisse plus long.","Fermer plus tôt."],"x":"Développer la clientèle, c’est attirer de nouveaux clients."}],"comp":{"C1.1":"Assurer la veille commerciale","C1.2":"Réaliser la vente dans un cadre omnicanal","C1.3":"Assurer l’exécution de la vente","C2.1":"Assurer le suivi de la commande du produit et/ou du service","C2.2":"Mettre en œuvre les services associés","C2.3":"Traiter les retours et les réclamations du client","C2.4":"S’assurer de la satisfaction du client","C3.1":"Traiter et exploiter l’information ou le contact client","C3.2":"Contribuer à des actions de fidélisation et de développement de la relation client","C3.3":"Évaluer les actions de fidélisation et de développement de la relation client","C4A.1":"Assurer les opérations préalables à la vente","C4A.2":"Rendre l’unité commerciale attractive et fonctionnelle","C4A.3":"Développer la clientèle"}},"tl":{"short":"Tle MCVA","full":"Terminale bac pro MCV option A","topics":"Calculs commerciaux, stocks, omnicanal, animation","err":[{"n":"Prix de vente mal calculé","a":["Recalculer le prix de vente TTC à partir du coût d’achat, du coefficient multiplicateur et de la TVA, puis vérifier la marge.","Aligner le prix sur le concurrent sans calcul.","Arrondir le prix à l’euro supérieur.","Garder le prix et compenser par une remise en caisse."],"doc":{"ti":"Fiche de calcul de prix","sub":"Nouveau produit : bouilloire inox","h":["Élément","Valeur"],"r":[["Prix d’achat HT","20,00 €"],["Coefficient multiplicateur (sur PV TTC)","1,8"],["Prix de vente TTC affiché",{"c":"36,00 €","a":"30,00 €"}]],"f":[{"c":"Contrôle : 20 × 1,8 = 36 € – vérifié.","a":"Contrôle : non effectué."}],"q":{"a":"Oui : 20 × 1,8 = 36 €, le prix affiché de 30 € est faux.","d":["Oui : le coefficient doit toujours être de 2.","Oui : la TVA doit être ajoutée au coefficient."],"xa":"PV TTC = PA HT × coefficient = 36 €. À 30 €, la marge prévue est perdue.","xc":"Le calcul 20 × 1,8 = 36 € est juste."}},"c":"C4A.1"},{"n":"Démarque inconnue non analysée","a":["Faire l’inventaire, mesurer l’écart entre stock théorique et stock réel, identifier les causes et mettre en place des actions.","Augmenter les prix pour compenser.","Ignorer l’écart s’il est inférieur à 10 %.","Passer une commande pour remplir le stock."],"doc":{"ti":"Fiche d’inventaire annuel","sub":"Rayon parfumerie · 30/11","h":["Élément","Valeur"],"r":[["Stock théorique","48 000 €"],["Stock réel (comptage)",{"c":"47 520 €","a":"45 120 €"}],["Écart",{"c":"480 € (1 %)","a":"2 880 € (6 %)"}],["Causes identifiées",{"c":"Casse et produits abîmés : 480 €","a":"—"}]],"f":[{"c":"Actions : formation à la manipulation des testeurs.","a":"Actions : aucune"}],"q":{"a":"Oui : 6 % de démarque inconnue, sans analyse ni action.","d":["Oui : l’inventaire ne doit se faire qu’une fois tous les deux ans.","Oui : le stock théorique est trop élevé."],"xa":"Un écart important doit être analysé (vol, casse, erreurs) et suivi d’actions.","xc":"Écart faible, cause identifiée et action prévue."}},"c":"C4A.1"},{"n":"Sur-stockage","a":["Analyser la rotation des stocks et ajuster les commandes (stock minimum, stock d’alerte).","Commander toujours la même quantité.","Stocker davantage en réserve.","Attendre les soldes pour écouler."],"doc":{"ti":"Fiche de stock · rayon jardin","sub":"Extraction du 2/12","h":["Article","Stock","Ventes / mois","Commande en cours"],"r":[["Barbecue charbon",{"c":"12","a":"120"},"4",{"c":"0","a":"+50"}],["Sacs de terreau","80","60","+60"],["Gants de jardin","35","25","+20"]],"f":[],"q":{"a":"Oui : 120 barbecues en stock pour 4 ventes par mois, et 50 de plus commandés.","d":["Oui : on n’aurait pas dû commander du terreau.","Oui : il y a trop peu de gants."],"xa":"30 mois de stock : sur-stockage coûteux. Il faut ajuster les commandes à la rotation.","xc":"Stocks et commandes cohérents avec les ventes."}},"c":"C4A.1"},{"n":"Animation commerciale non évaluée","a":["Fixer des objectifs chiffrés avant l’animation et mesurer les résultats après (CA, fréquentation, panier moyen).","Juger l’animation à l’ambiance du jour.","Répéter l’animation sans bilan.","Demander l’avis d’un seul client."],"doc":{"ti":"Bilan d’opération · « Week-end gourmand »","sub":"Rédigé le 2/12","h":["Élément","Valeur"],"r":[["Objectif CA",{"c":"+15 %","a":"Non fixé"}],["Résultat CA",{"c":"+18 %","a":"Non mesuré"}],["Fréquentation",{"c":"+12 %","a":"—"}],["Conclusion",{"c":"Objectif atteint, à reconduire","a":"« Bonne ambiance »"}]],"f":[],"q":{"a":"Oui : pas d’objectif chiffré ni de mesure des résultats.","d":["Oui : un week-end est trop court pour une animation.","Oui : la bonne ambiance n’est pas importante."],"xa":"On fixe des objectifs chiffrés avant et on mesure après.","xc":"Objectif fixé, résultats mesurés et analysés."}},"c":"C4A.3"},{"n":"Stock en ligne erroné","a":["Synchroniser le stock du site avec le stock réel du magasin et contrôler les commandes click & collect.","Retirer le magasin du site internet.","Annuler les commandes en ligne quand il manque un produit.","Afficher « en stock » pour tous les produits."],"doc":{"ti":"Synchronisation des stocks · site et magasin","sub":"Contrôle du 2/12 à 9 h","h":["Article","Stock site","Stock magasin","Commandes click & collect"],"r":[["Casque Bluetooth X2",{"c":"0","a":"15"},"0",{"c":"0","a":"6"}],["Enceinte portable",{"c":"8","a":"8"},"8","2"],["Montre connectée","3","3","1"]],"f":[],"q":{"a":"Oui : le site affiche 15 casques alors que le magasin n’en a plus, et 6 clients en ont commandé.","d":["Oui : il y a trop d’enceintes en stock.","Oui : le click & collect ne devrait pas exister."],"xa":"Le stock affiché en ligne doit être synchronisé avec le stock réel.","xc":"Les stocks du site et du magasin concordent."}},"c":"C1.2"},{"n":"Assortiment inadapté","a":["Étudier la zone de chalandise et les ventes pour adapter la largeur et la profondeur de l’assortiment.","Copier l’assortiment d’un autre magasin.","Ajouter des références sans analyse.","Garder l’assortiment de l’an dernier."],"doc":{"ti":"Étude de zone de chalandise","sub":"Magasin Le Comptoir · 2026","h":["Donnée","Valeur"],"r":[["Familles avec enfants","62 % des foyers"],["Revenu moyen","Modeste à moyen"],["Références puériculture",{"c":"38","a":"4"}],["Références produits de luxe",{"c":"6","a":"45"}]],"f":[],"q":{"a":"Oui : l’assortiment ne correspond pas à la clientèle (peu de puériculture, beaucoup de luxe).","d":["Oui : il faudrait supprimer la puériculture.","Oui : l’étude aurait dû porter sur toute la France."],"xa":"L’assortiment s’adapte à la clientèle de la zone de chalandise.","xc":"Assortiment adapté à une clientèle familiale."}},"c":"C1.1"}],"q":[{"c":"C4A.1","t":"Prix d’achat HT = 12 €, coefficient multiplicateur = 2,1. Quel est le prix de vente TTC ?","a":["25,20 €","24,00 €","14,10 €","30,24 €"],"x":"PV TTC = PA HT × coefficient = 12 × 2,1 = 25,20 €."},{"c":"C4A.1","t":"Un produit est vendu 36 € TTC (TVA 20 %). Quel est son prix de vente HT ?","a":["30,00 €","28,80 €","43,20 €","32,40 €"],"x":"PV HT = PV TTC ÷ 1,2 = 36 ÷ 1,2 = 30 €."},{"c":"C4A.1","t":"PA HT = 30 €, PV HT = 50 €. Quel est le taux de marque ?","a":["40 %","66,67 %","20 %","60 %"],"x":"Taux de marque = marge ÷ PV HT × 100 = 20 ÷ 50 × 100 = 40 %."},{"c":"C4A.1","t":"PA HT = 40 €, PV HT = 50 €. Quel est le taux de marge ?","a":["25 %","20 %","80 %","125 %"],"x":"Taux de marge = marge ÷ PA HT × 100 = 10 ÷ 40 × 100 = 25 %."},{"c":"C4A.1","t":"Coût d’achat des marchandises vendues = 48 000 €, stock moyen = 6 000 €. Quelle est la rotation du stock ?","a":["8 fois par an","6 fois par an","12 fois par an","0,125 fois par an"],"x":"Rotation = coût d’achat des marchandises vendues ÷ stock moyen = 48 000 ÷ 6 000 = 8."},{"c":"C4A.1","t":"Le stock tourne 8 fois par an. Quelle est la durée moyenne de stockage (année de 360 jours) ?","a":["45 jours","8 jours","60 jours","36 jours"],"x":"Durée moyenne de stockage = 360 ÷ rotation = 360 ÷ 8 = 45 jours."},{"c":"C4A.1","t":"Stock théorique = 25 000 €, stock réel à l’inventaire = 24 250 €. La démarque inconnue est de…","a":["750 €, soit 3 % du stock théorique","750 €, soit 0,3 % du stock théorique","1 250 €, soit 5 %","Impossible à calculer"],"x":"Écart = 25 000 − 24 250 = 750 € ; 750 ÷ 25 000 × 100 = 3 %."},{"c":"C4A.1","t":"Le stock d’alerte correspond à…","a":["Stock de sécurité + consommation pendant le délai de livraison.","Le stock maximum du rayon.","Le stock restant après l’inventaire.","La moitié du stock moyen."],"x":"Quand le stock atteint ce niveau, il faut commander pour ne pas tomber en rupture."},{"c":"C4A.1","t":"La profondeur d’un assortiment correspond…","a":["Au nombre de références dans une même famille de produits.","Au nombre de familles de produits.","À la longueur du linéaire.","Au nombre de fournisseurs."],"x":"Largeur = nombre de familles (besoins couverts) ; profondeur = nombre de références par famille."},{"c":"C4A.3","t":"Pour évaluer une animation commerciale, on compare…","a":["Les résultats obtenus aux objectifs fixés avant l’animation.","Le nombre d’affiches posées.","Le budget à celui du concurrent.","L’avis du vendeur le plus ancien."],"x":"Objectifs chiffrés avant, mesure après (CA, fréquentation, panier) : c’est le bilan de l’animation."},{"c":"C4A.3","t":"Le CA d’un rayon passe de 20 000 € à 23 000 €. Quelle est l’évolution ?","a":["+15 %","+3 %","+13 %","+30 %"],"x":"(23 000 − 20 000) ÷ 20 000 × 100 = 15 %."},{"c":"C1.1","t":"La zone de chalandise d’un magasin, c’est…","a":["La zone géographique d’où viennent ses clients.","La zone de stockage.","L’allée principale du magasin.","Le parking."],"x":"Son étude (population, revenus, concurrence) oriente l’assortiment et les actions commerciales."},{"c":"C1.2","t":"Le ROPO (Research Online, Purchase Offline) désigne le client qui…","a":["Se renseigne en ligne puis achète en magasin.","Achète en ligne et se fait livrer.","Retourne en ligne un produit acheté en magasin.","N’achète jamais en ligne."],"x":"Le parcours d’achat omnicanal mélange le web et le magasin."},{"c":"C1.3","t":"La technique de conclusion « par l’alternative » consiste à…","a":["Proposer un choix entre deux options (« livraison mardi ou jeudi ? »).","Proposer une remise de dernière minute.","Laisser le client réfléchir chez lui.","Présenter un produit concurrent."],"x":"Quelle que soit sa réponse, le client avance vers l’achat."},{"c":"C2.3","t":"Un client a acheté sur le site du magasin. De combien de jours dispose-t-il pour se rétracter ?","a":["14 jours","7 jours","30 jours","Aucun"],"x":"Pour la vente à distance, le droit de rétractation est de 14 jours."},{"c":"C2.3","t":"Le client refuse un colis click & collect abîmé. Que fais-tu ?","a":["J’enregistre le refus, je propose un remplacement ou un remboursement et je fais remonter l’incident.","Je lui demande de l’accepter quand même.","Je lui dis de contacter le transporteur.","Je remets le colis en stock."],"x":"Le traitement du retour et l’information du client font partie du suivi des ventes."},{"c":"C3.3","t":"400 clients ont une carte de fidélité ; 100 ont racheté dans le mois. Quel est le taux de réachat ?","a":["25 %","4 %","40 %","10 %"],"x":"100 ÷ 400 × 100 = 25 %. C’est un indicateur pour évaluer l’action de fidélisation."},{"c":"C3.2","t":"Quelle action de fidélisation est conforme au RGPD ?","a":["Envoyer une offre personnalisée selon l’historique d’achat, avec le consentement du client.","Revendre le fichier clients à un partenaire.","Envoyer des SMS à tous les numéros trouvés.","Garder les données sans limite de durée."],"x":"Personnaliser, oui, mais avec consentement, pour un usage précis et une durée limitée."},{"c":"C1.1","t":"Pour faire la veille de l’e-réputation du magasin, tu consultes…","a":["Les avis clients en ligne (moteurs de recherche, réseaux sociaux).","Le planning de l’équipe.","Le registre du personnel.","Les factures fournisseurs."],"x":"L’e-réputation se suit à travers les avis et commentaires publiés."},{"c":"C1.2","e":1,"t":"Réfrigérateur à 900 €. Le client dit : « Je l’ai vu moins cher en ligne. » Que réponds-tu ?","a":["Je valorise les services (livraison, installation, reprise de l’ancien, SAV local) et je compare le coût total réel.","Je baisse le prix sans autorisation.","Je dis que les sites en ligne sont des arnaques.","Je lui conseille de l’acheter en ligne."],"x":"On répond à l’objection en montrant la valeur de l’offre complète."},{"c":"C1.3","t":"Pour finaliser une vente avec livraison, que remplis-tu avec le client ?","a":["Le bon de commande avec l’adresse, la date, le créneau et ses coordonnées.","Rien, le livreur se débrouillera.","Seulement son nom.","Un ticket de caisse sans adresse."],"x":"Des informations complètes évitent les échecs de livraison."},{"c":"C2.2","t":"Le client achète un lave-linge. Quels services associés proposer ?","a":["Livraison, installation, reprise de l’ancien appareil, extension de garantie.","Une carte de fidélité seulement.","Un sac de caisse.","Aucun."],"x":"Les services associés augmentent la satisfaction et la valeur de la vente."},{"c":"C2.4","e":1,"t":"Enquête de satisfaction : 120 répondants, dont 90 satisfaits ou très satisfaits. Quel est le taux de satisfaction ?","a":["75 %","90 %","25 %","133 %"],"x":"90 ÷ 120 × 100 = 75 %."},{"c":"C3.1","t":"Un client signale un changement d’adresse. Que fais-tu ?","a":["Je mets à jour sa fiche dans le fichier clients.","Je le note sur un papier.","Rien, il le fera en ligne.","Je crée une deuxième fiche."],"x":"Une base clients à jour évite les doublons et les erreurs d’envoi."},{"c":"C3.2","e":1,"t":"Quel outil permet de cibler les clients qui n’ont pas acheté depuis 6 mois ?","a":["Une extraction du fichier clients (logiciel de gestion de la relation client) selon la date du dernier achat.","Le planogramme.","Le registre des réclamations.","Le relevé de températures."],"x":"Le fichier clients permet des actions de relance ciblées."},{"c":"C3.3","t":"Pour évaluer une action de fidélisation, on compare…","a":["Les indicateurs avant et après l’action : fréquence d’achat, panier moyen, taux de réachat.","Le nombre d’affiches posées.","L’avis d’un seul vendeur.","Le budget du concurrent."],"x":"On mesure l’effet réel de l’action sur le comportement des clients."},{"c":"C4A.1","e":1,"t":"Prix de vente TTC souhaité : 60 € (TVA 20 %). Taux de marque visé : 40 %. Quel prix d’achat HT maximum ?","a":["30 €","36 €","24 €","42 €"],"x":"PV HT = 60 ÷ 1,2 = 50 € ; marge = 40 % × 50 = 20 € ; PA HT = 50 − 20 = 30 €."},{"c":"C4A.1","e":1,"t":"Deux remises successives de 20 % puis 10 % sur un prix de 100 €. Quel est le prix final ?","a":["72 €","70 €","80 €","68 €"],"x":"100 × 0,8 = 80 € ; 80 × 0,9 = 72 €. Les remises successives ne s’additionnent pas."},{"c":"C4A.2","t":"Le CA au mètre linéaire d’un rayon est très faible. Que faire ?","a":["Réduire son linéaire ou revoir son assortiment et son implantation.","Lui donner plus de place.","Ne rien changer.","Supprimer le balisage."],"x":"L’espace est rare : on l’attribue selon la performance."},{"c":"C4A.2","t":"Tu installes un îlot promotionnel près de l’entrée. Que vérifies-tu en premier ?","a":["Qu’il ne gêne ni la circulation ni la sécurité (allées et issues de secours dégagées).","Qu’il soit le plus grand possible.","Qu’il cache la caisse.","Qu’il soit loin des produits concernés."],"x":"La sécurité et la circulation passent avant tout."},{"c":"C4A.3","t":"Quel indicateur mesure l’attractivité d’une vitrine ?","a":["Le taux d’attractivité : entrées ÷ passants devant le magasin.","Le taux de marque.","La rotation des stocks.","Le panier moyen."],"x":"Une vitrine attractive fait entrer les passants."},{"c":"C4A.3","e":1,"t":"1 200 passants, 300 entrées, 90 acheteurs. Taux d’attractivité et taux de transformation ?","a":["25 % et 30 %","25 % et 7,5 %","30 % et 25 %","300 % et 90 %"],"x":"Attractivité = 300 ÷ 1 200 = 25 % ; transformation = 90 ÷ 300 = 30 %."},{"c":"C2.1","t":"La commande d’un client est retardée chez le fournisseur. Que fais-tu ?","a":["Je préviens le client, je lui donne un nouveau délai et je lui propose une solution s’il le souhaite.","J’attends qu’il appelle.","Je l’annule sans le prévenir.","Je ne dis rien et j’espère que ça arrive."],"x":"Informer avant que le client ne se plaigne préserve la relation."},{"c":"C1.2","t":"Dans un parcours omnicanal, l’e-réservation permet au client de…","a":["Réserver un produit en ligne pour venir le voir et l’acheter en magasin.","Payer uniquement en ligne.","Se faire livrer à l’étranger.","Retourner un produit acheté ailleurs."],"x":"Le web et le magasin se complètent."}],"comp":{"C1.1":"Assurer la veille commerciale","C1.2":"Réaliser la vente dans un cadre omnicanal","C1.3":"Assurer l’exécution de la vente","C2.1":"Assurer le suivi de la commande du produit et/ou du service","C2.2":"Mettre en œuvre les services associés","C2.3":"Traiter les retours et les réclamations du client","C2.4":"S’assurer de la satisfaction du client","C3.1":"Traiter et exploiter l’information ou le contact client","C3.2":"Contribuer à des actions de fidélisation et de développement de la relation client","C3.3":"Évaluer les actions de fidélisation et de développement de la relation client","C4A.1":"Assurer les opérations préalables à la vente","C4A.2":"Rendre l’unité commerciale attractive et fonctionnelle","C4A.3":"Développer la clientèle"}}};
+IC.check='<path d="M6 17l6 6 14-14"/>';
+const R="Action corrective";
+let S=null,pend=null,saved=null,timer=null;
+const mo=$('#mo'),mb=$('#mb');
+const T=()=>S.teams[S.turn];
+const lv=()=>LV[S.level];
+const allQ=()=>lv().q.concat(S.extra||[]);
+const inRoom=p=>p[0]==='r';
+const rIdx=p=>+p.slice(1);
+const posName=p=>inRoom(p)?ROOMS[rIdx(p)].n:'un couloir';
+const cname=id=>{const k=id[0],i=+id.slice(1);return k==='s'?SUS[i].n:k==='e'?lv().err[i].n:ROOMS[i].n};
+const ckind=id=>({s:'Suspect',e:'Faute professionnelle',z:'Lieu'})[id[0]];
+const compL=c=>c==='R'?'Action corrective (remédiation)':c==='D'?'Analyse de document (planning)':(lv().comp[c]||c);
+function cardH(id){const k=id[0],i=+id.slice(1);
+ const art=k==='s'?`<div class="art">${portrait(i)}</div>`:k==='e'?`<div class="art ic" style="--c:#a8212c">${ico(ERRI[S.level][i])}</div>`:`<div class="art ic" style="--c:#7a4a2c">${ico(ROOMS[i].i)}</div>`;
+ return `<div class="card">${art}<div class="lb"><small>${ckind(id)}</small><b>${esc(cname(id))}</b></div></div>`}
+function M(h){if(timer){clearInterval(timer);timer=null}mb.innerHTML=h;mo.hidden=false;mb.scrollTop=0;const f=mb.querySelector('.btn,.opt,input');if(f)f.focus({preventScroll:true})}
+function M0(){if(timer){clearInterval(timer);timer=null}mo.hidden=true;mb.innerHTML=''}
+function save(){try{localStorage.setItem('eer-v3',JSON.stringify(S))}catch(e){}}
+function myQ(){try{return JSON.parse(localStorage.getItem('eer-myq')||'{}')||{}}catch(e){return {}}}
+function setMyQ(o){try{localStorage.setItem('eer-myq',JSON.stringify(o))}catch(e){}}
+
+const GUIDE=`<h4>Le but</h4><p>Trouver <b>qui</b> (un suspect), <b>où</b> (un lieu du magasin) et <b>quelle faute professionnelle</b> a fait plonger le magasin. Les trois cartes sont cachées dans le dossier. Pour gagner, il faut aussi proposer la bonne <b>action corrective</b>.</p>
+<h4>Un tour de jeu</h4><ol>
+<li><b>Se déplacer.</b> Mode normal : lancez les dés et avancez case par case (on entre dans une pièce par une porte, bord rouge). Mode court : choisissez directement une pièce.</li>
+<li><b>Dans une pièce, choisir UNE action :</b><br>· <b>Fouiller la pièce</b> : analyser le document professionnel caché (loupe sur la pièce).<br>· <b>Carte Compétence</b> : répondre juste pour avoir le droit de faire une hypothèse.<br>· <b>Carte Expert</b> : question plus difficile ; si c’est juste, hypothèse + bonus (une autre équipe vous montre une carte).</li>
+<li><b>Hypothèse</b> : « Je soupçonne [suspect], dans [cette pièce], avec [faute] ». La première équipe suivante qui possède une de ces cartes vous en montre <b>une seule</b>, en secret.</li>
+<li><b>Noter</b> sur la fiche de détective tout ce que vous apprenez.</li></ol>
+<h4>Les indices</h4><p>Bon de livraison, relevé de températures, ticket de caisse, planning… Si votre analyse est juste, la conclusion s’affiche pour toute la classe et la pièce reçoit un tampon vert. Sinon, l’indice reste caché et une autre équipe pourra le fouiller.</p>
+<h4>L’accusation</h4><p>Pendant votre tour, cliquez « J’accuse ! ». Choisissez le trio, puis l’action corrective. Ensuite, votre porte-parole <b>plaide 1 minute</b> devant la classe. Le dossier s’ouvre : si c’est faux, votre équipe est éliminée (elle continue à montrer ses cartes).</p>
+<h4>Sur le plateau</h4><p>Bord rouge = porte · ⇄ = passage secret (remplace les dés) · loupe = indice à fouiller · tampon vert = indice résolu · pion qui sautille = équipe qui joue.</p>`;
+
+/* ---------- setup ---------- */
+$('#lineup').innerHTML=SUS.map((s,i)=>`<figure>${portrait(i)}<figcaption style="--c:${s.c}">${s.n}<small>${s.r}</small></figcaption></figure>`).join('');
+$('#lvs').innerHTML=Object.entries(LV).map(([k,l],i)=>`<label class="lvc"><input type="radio" name="lv" value="${k}"${i===0?' checked':''}><span><b>${l.short}</b><small>${l.full}<br>${l.topics}</small></span></label>`).join('');
+$('#rules').innerHTML=GUIDE;
+function setupRows(){
+ const box=$('#teams'),n=+$('#nt').value;
+ const old=[...box.querySelectorAll('.tr')].map(r=>({n:r.querySelector('input').value,s:+r.querySelector('select').value}));
+ box.innerHTML=Array.from({length:n},(_,i)=>{const o=old[i]||{n:'Équipe '+(i+1),s:i};return `<div class="tr"><span class="dot" style="--c:${SUS[o.s].c}"></span><input type="text" aria-label="Nom de l’équipe ${i+1}" value="${esc(o.n)}" maxlength="24"><select aria-label="Pion de l’équipe ${i+1}">${SUS.map((s,j)=>`<option value="${j}"${o.s===j?' selected':''}>${s.n}</option>`).join('')}</select></div>`}).join('');
+}
+setupRows();
+$('#nt').addEventListener('change',setupRows);
+$('#modes').addEventListener('change',()=>{$('#autoW').hidden=document.querySelector('input[name=md]:checked').value==='tb'});
+$('#teams').addEventListener('change',e=>{if(e.target.tagName==='SELECT')e.target.parentNode.querySelector('.dot').style.setProperty('--c',SUS[+e.target.value].c)});
+try{const s=JSON.parse(localStorage.getItem('eer-v3')||'null');if(s&&!s.over&&s.teams){saved=s;$('#resume').hidden=false}}catch(e){}
+
+function start(){
+ const rows=[...document.querySelectorAll('#teams .tr')];
+ const teams=rows.map((r,i)=>({n:r.querySelector('input').value.trim()||'Équipe '+(i+1),s:+r.querySelector('select').value,cards:[],notes:{},elim:false,pulled:false,ok:0,tot:0,cm:{},oral:null}));
+ if(new Set(teams.map(t=>t.s)).size<teams.length){$('#err').textContent='Chaque équipe doit avoir un suspect différent : changez les pions en double.';return}
+ $('#err').textContent='';
+ const level=document.querySelector('input[name=lv]:checked').value;
+ const mode=document.querySelector('input[name=md]:checked').value;
+ const move=document.querySelector('input[name=mv]:checked').value;
+ const sol={s:rnd(6),e:rnd(6),z:rnd(9)};
+ if(mode==='tab'){
+  const all=[...[0,1,2,3,4,5].map(i=>'s'+i),...[0,1,2,3,4,5].map(i=>'e'+i),...[0,1,2,3,4,5,6,7,8].map(i=>'z'+i)];
+  const rest=sh(all.filter(id=>id!=='s'+sol.s&&id!=='e'+sol.e&&id!=='z'+sol.z));
+  const first=rnd(teams.length);rest.forEach((id,k)=>teams[(first+k)%teams.length].cards.push(id));
+ }
+ teams.sort((a,b)=>a.s-b.s);
+ /* indices : 6 documents de fautes + 3 plannings d'alibi, répartis dans les 9 pièces */
+ const rooms=sh([0,1,2,3,4,5,6,7,8]),inn=sh([0,1,2,3,4,5].filter(i=>i!==sol.s)).slice(0,3);
+ const SH=['6 h – 13 h','8 h – 15 h','9 h – 17 h','10 h – 19 h','13 h – 20 h','7 h – 14 h'];
+ const ind=Array(9);
+ sh([0,1,2,3,4,5]).forEach((e,k)=>ind[rooms[k]]={k:'f',i:e,v:e===sol.e?'a':'c',ok:false});
+ inn.forEach((s,k)=>ind[rooms[6+k]]={k:'a',s,why:['Formation au siège, toute la journée','Congé (posé le 15/11)','Arrêt maladie'][k],sh:sh(SH),d:sh([0,1,2,3,4,5].filter(i=>i!==s)).slice(0,2),ok:false});
+ S={mode,move,level,teams,sol,turn:0,phase:'start',dice:null,reach:{},pos:SUS.map(s=>s.st.join(',')),opos:sh([0,1,2,3,4,5,6,7,8]).slice(0,6),ind,found:[],qd:[],qe:[],log:[],auto:mode==='tab'&&$('#auto').checked,inc:rnd(INC.length),over:false,cq:null,cd:null,ac:null,bonus:false,extra:(myQ()[level]||[]).filter(q=>q&&q.t&&Array.isArray(q.a)&&q.a.length===4)};
+ if(S.auto)teams.forEach(t=>t.cards.forEach(c=>t.notes[c]='main'));
+ showGame();
+ M(`<p class="eyebrow">Dossier ouvert · ${lv().short}</p><h3>L’affaire du Comptoir</h3><p class="typed">${INC[S.inc]}</p><p>La direction soupçonne un membre du personnel, une faute professionnelle et un lieu du magasin. Les trois cartes sont dans le dossier scellé, au centre du plateau. Des documents professionnels sont cachés dans les pièces : à vous de les analyser.</p><button class="btn" data-a="${mode==='tb'?'prep1':'hands'}">${mode==='tb'?'Préparer les cartes papier':'Distribuer les cartes'}</button>`);
+}
+function showGame(){document.body.classList.toggle('proj',S.mode==='tb');$('#setup').hidden=true;$('#game').hidden=false;$('#lvtag').textContent=lv().full;render();window.scrollTo(0,0)}
+
+/* ---------- préparation (tableau projeté) ---------- */
+function prep1(){M(`<p class="eyebrow">Préparation · professeur seulement</p><h3>1. Coupez l’affichage au tableau</h3><p>L’écran suivant montre les 3 cartes du dossier. La classe ne doit pas le voir.</p><ul><li>Télécommande du vidéoprojecteur : touche <b>Freeze</b>, <b>Muet</b> ou <b>A/V Mute</b> ;</li><li>ou sur l’ordinateur : <b>Windows + P</b> → « Écran du PC uniquement ».</li></ul><button class="btn" data-a="prep2">L’affichage est coupé : voir le dossier</button>`)}
+function prep2(){const s=S.sol;M(`<p class="eyebrow">Préparation · professeur seulement</p><h3>2. Glissez ces 3 cartes papier dans l’enveloppe</h3><div class="cards">${cardH('s'+s.s)}${cardH('e'+s.e)}${cardH('z'+s.z)}</div><p>Puis mélangez les 18 autres cartes (6 suspects, 6 fautes du niveau ${lv().short}, 9 lieux, moins ces trois-là) et distribuez-les aux équipes, face cachée. Chaque équipe garde sa main secrète.</p><button class="btn" data-a="prep3">C’est fait : cacher le dossier</button>`)}
+function prep3(){M(`<p class="eyebrow">Préparation</p><h3>3. Rétablissez l’affichage au tableau</h3><p>Chaque équipe prend une <b>fiche de détective</b> du niveau ${lv().short} et coche les cartes qu’elle a en main : elles ne sont pas dans le dossier.</p><p>Dans chaque équipe, répartissez les rôles : <b>lecteur</b> (lit les cartes), <b>secrétaire</b> (tient la fiche), <b>porte-parole</b> (donne les réponses et plaide).</p><button class="btn" data-a="go1">Commencer l’enquête</button>`)}
+
+/* ---------- privacy (tablette) ---------- */
+function gate(i,title,fn){pend=fn;M(`<div class="gate">${LOCK}<p class="eyebrow">${title}</p><h3>Réservé à ${esc(S.teams[i].n)}</h3><p>Les autres équipes détournent le regard.</p><button class="btn" data-a="ungate">Retourner la carte</button></div>`)}
+function showHand(i){
+ if(i>=S.teams.length){M0();beginTurn();return}
+ const t=S.teams[i];
+ gate(i,'Distribution des cartes',()=>M(`<h3>${esc(t.n)} : vos cartes</h3><p>Ces cartes ne sont <b>pas</b> dans le dossier. Retenez-les : elles restent visibles dans votre carnet.</p><div class="cards">${t.cards.map(cardH).join('')}</div><button class="btn" data-a="hand" data-v="${i+1}">Cacher et passer la main</button>`));
+}
+
+/* ---------- déplacement ---------- */
+function neighbors(k,occ){
+ if(k[0]==='r'){return ROOMS[rIdx(k)].d.map(([x,y])=>x+','+y).filter(c=>!occ.has(c))}
+ const [x,y]=k.split(',').map(Number),out=[];
+ [[1,0],[-1,0],[0,1],[0,-1]].forEach(([dx,dy])=>{const a=x+dx,b=y+dy;if(a>=0&&b>=0&&a<N&&b<N&&G[b][a]===-1&&!occ.has(a+','+b))out.push(a+','+b)});
+ (DOOR[k]||[]).forEach(d=>out.push('r'+d.k));
+ return out;
+}
+function reachable(from,steps){
+ const occ=new Set(S.pos.filter((p,i)=>!inRoom(p)&&i!==T().s));
+ const dist={[from]:0},q=[from];
+ while(q.length){const k=q.shift();if(k!==from&&k[0]==='r')continue;if(dist[k]>=steps)continue;
+  for(const n of neighbors(k,occ))if(!(n in dist)){dist[n]=dist[k]+1;q.push(n)}}
+ delete dist[from];return dist;
+}
+function beginTurn(){
+ if(S.teams.every(t=>t.elim)){over(null);return}
+ while(T().elim)S.turn=(S.turn+1)%S.teams.length;
+ S.phase='start';S.dice=null;S.reach={};S.bonus=false;render();
+}
+function endTurn(){M0();S.turn=(S.turn+1)%S.teams.length;beginTurn()}
+function roll(){
+ const a=1+rnd(6),b=1+rnd(6);S.dice=[a,b];
+ S.reach=reachable(S.pos[T().s],a+b);
+ S.phase='move';render();
+ if(!Object.keys(S.reach).length)M(`<h3>Bloqués !</h3><p>Toutes les sorties sont occupées par d’autres pions. Votre tour s’arrête.</p><button class="btn" data-a="end">Fin du tour</button>`);
+}
+function direct(){const me=S.pos[T().s];S.reach={};ROOMS.forEach((r,i)=>{if(me!=='r'+i)S.reach['r'+i]=1});S.dice=null;S.phase='move';render()}
+function moveTo(k){
+ S.pos[T().s]=k;T().pulled=false;S.reach={};
+ if(inRoom(k)){S.phase='room';render();roomChoice()}
+ else{S.phase='after';render()}
+}
+
+/* ---------- dans une pièce : choisir une action ---------- */
+function roomChoice(){
+ const z=rIdx(S.pos[T().s]),ind=S.ind[z],nE=allQ().some(q=>q.e);
+ M(`<p class="eyebrow">${esc(T().n)} entre dans</p><h3>${ROOMS[z].n}</h3><p>Choisissez <b>une seule</b> action pour ce tour :</p><div class="choice">
+ ${ind.ok?`<div class="ch off"><b>Fouiller la pièce</b><span>Indice déjà résolu ici.</span></div>`:`<button class="ch" data-a="fouille"><b>${ico('lens')} Fouiller la pièce</b><span>Analyser le document professionnel caché ici. Bonne analyse : la conclusion est révélée à toute la classe.</span></button>`}
+ <button class="ch" data-a="qn"><b>Carte Compétence</b><span>Une question de votre niveau. Bonne réponse : vous formulez une hypothèse.</span></button>
+ ${nE?`<button class="ch ex" data-a="qx"><b>Carte Expert</b><span>Question plus difficile. Bonne réponse : hypothèse + bonus (une équipe de votre choix vous montre une carte).</span></button>`:''}
+ </div>`);
+}
+const vv=(x,v)=>x&&typeof x==='object'?x[v]:x;
+function docH(d,v){
+ let h=`<div class="doc"><div class="dh"><b>${d.ti}</b><span>${d.sub||''}</span></div>`;
+ if(d.h)h+=`<div class="scroll"><table class="dt"><thead><tr>${d.h.map(c=>`<th>${c}</th>`).join('')}</tr></thead><tbody>${d.r.map(r=>`<tr>${r.map(c=>`<td>${vv(c,v)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+ if(d.dl)h+=`<div class="dl">${d.dl.map(([w,t])=>`<p><b>${w} :</b> ${vv(t,v)}</p>`).join('')}</div>`;
+ if(d.f&&d.f.length)h+=`<div class="df">${d.f.map(x=>`<p>${vv(x,v)}</p>`).join('')}</div>`;
+ return h+'</div>';
+}
+function alibiDoc(ind){
+ const others=SUS.map((s,i)=>i).filter(i=>i!==ind.s);
+ return {ti:"Planning de l’équipe · jour de l’incident",sub:"Extrait du logiciel de planning",h:["Membre du personnel","Horaires"],r:SUS.map((s,i)=>[s.n,i===ind.s?ind.why:ind.sh[others.indexOf(i)]]),f:[`Badgeuse : aucune entrée enregistrée pour ${SUS[ind.s].n} ce jour-là.`]};
+}
+function docOptions(ind){
+ if(ind.k==='a')return [{t:`${SUS[ind.s].n} n’était pas au magasin ce jour-là : innocenté(e).`,ok:1},...ind.d.map(s=>({t:`${SUS[s].n} n’était pas au magasin ce jour-là : innocenté(e).`,ok:0})),{t:"Le planning ne permet de rien conclure.",ok:0}];
+ const q=lv().err[ind.i].doc.q;
+ return [{t:q.a,ok:ind.v==='a'?1:0},...q.d.map(t=>({t,ok:0})),{t:"Non : le document est conforme, aucune faute ici.",ok:ind.v==='c'?1:0}];
+}
+function fouille(){
+ const z=rIdx(S.pos[T().s]),ind=S.ind[z];
+ S.phase='doc';S.cd={z,o:sh(docOptions(ind))};render();
+ const doc=ind.k==='a'?docH(alibiDoc(ind),'c'):docH(lv().err[ind.i].doc,ind.v);
+ M(`<p class="eyebrow">Indice trouvé dans ${ROOMS[z].n} · analysez le document</p>${doc}<h3 style="margin-top:12px">Que révèle ce document ?</h3><p class="sub">Lisez attentivement chaque ligne. Discutez en équipe, puis cliquez votre réponse.</p><div>${S.cd.o.map((o,j)=>`<button class="opt" data-a="dans" data-v="${j}">${esc(o.t)}</button>`).join('')}</div>`);
+}
+function dans(v){
+ const t=T(),z=S.cd.z,ind=S.ind[z],o=S.cd.o[v],ok=!!o.ok;
+ rec(t,ind.k==='a'?'D':lv().err[ind.i].c,ok);
+ S.phase='after';
+ if(!ok){S.log.unshift(`<b>${esc(t.n)}</b> a fouillé ${ROOMS[z].n} : analyse incorrecte, l’indice reste caché.`);render();
+  M(`<p class="verdict no">Analyse incorrecte</p><p>L’indice reste caché dans ${ROOMS[z].n}. Une autre équipe pourra le fouiller plus tard… ou vous, à un prochain tour.</p><button class="btn" data-a="end">Fin du tour</button>`);return}
+ ind.ok=true;
+ let concl,expl='';
+ if(ind.k==='a')concl=`${SUS[ind.s].n} n’était pas au magasin : <b>innocenté(e)</b>.`;
+ else{const e=lv().err[ind.i];concl=ind.v==='a'?`La faute « ${esc(e.n)} » a bien été commise : <b>elle est dans le dossier !</b>`:`Pas de faute « ${esc(e.n)} » ici : <b>faute innocentée</b>.`;expl=ind.v==='a'?e.doc.q.xa:e.doc.q.xc}
+ S.found.push(concl);
+ S.log.unshift(`<b>${esc(t.n)}</b> a résolu l’indice de ${ROOMS[z].n} : ${concl}`);
+ render();
+ M(`<p class="verdict ok">Bonne analyse !</p><div class="ans"><p style="margin:0">${concl}</p>${expl?`<p class="sub" style="margin:6px 0 0">${expl}</p>`:''}</div><p></p><p>Toute la classe peut noter cette conclusion sur sa fiche de détective.</p><button class="btn" data-a="end">Fin du tour</button>`);
+}
+
+/* ---------- cartes Compétence ---------- */
+function rec(t,c,ok){t.tot++;if(ok)t.ok++;const x=t.cm[c]||(t.cm[c]=[0,0]);x[1]++;if(ok)x[0]++}
+function qHTML(){const q=allQ()[S.cq.qi];return `<div class="qcard${q.e?' exq':''}"><p class="eyebrow">${q.e?'Carte Expert':'Carte Compétence'} · ${lv().short} · ${esc(q.c)} ${esc(compL(q.c))}</p><h3>${esc(q.t)}</h3><p class="sub">Le lecteur lit la carte à voix haute. Discutez en équipe, puis le porte-parole clique la réponse.</p><div>${S.cq.o.map((k,j)=>`<button class="opt" data-a="ans" data-v="${j}">${esc(q.a[k])}</button>`).join('')}</div></div>`}
+function ask(ex){
+ const Q=allQ(),key=ex?'qe':'qd';
+ if(!S[key].length)S[key]=sh(Q.map((q,i)=>i).filter(i=>!!Q[i].e===ex));
+ if(!S[key].length){ex=false;S.qd=S.qd.length?S.qd:sh(Q.map((q,i)=>i).filter(i=>!Q[i].e))}
+ S.cq={qi:S[ex?'qe':'qd'].pop(),o:sh([0,1,2,3]),ex};S.phase='q';render();M(qHTML());
+}
+function ans(v){
+ const q=allQ()[S.cq.qi],ok=S.cq.o[v]===0;
+ rec(T(),q.c,ok);S.phase=ok?'hyp':'after';S.bonus=ok&&S.cq.ex;render();
+ M(`<p class="verdict ${ok?'ok':'no'}">${ok?'Bonne réponse !':'Raté…'}</p><div class="ans"><p>Réponse attendue : <b>${esc(q.a[0])}</b></p><p class="sub" style="margin:0">${esc(q.x||'')}</p></div><p></p>${ok?`<p>${S.bonus?'Carte Expert réussie : vous aurez votre bonus juste après l’hypothèse.':''}</p><button class="btn" data-a="hyp">Formuler une hypothèse</button>`:'<p>Pas d’hypothèse ce tour-ci.</p><button class="btn" data-a="end">Fin du tour</button>'}`);
+}
+
+/* ---------- hypothèse ---------- */
+const chips=(name,arr,col)=>`<div class="chips">${arr.map((n,i)=>`<label class="chip"><input type="radio" name="${name}" value="${i}"><span>${col?`<i style="--c:${col[i]}"></i>`:''}${esc(n)}</span></label>`).join('')}</div>`;
+const pick=n=>{const r=mb.querySelector(`input[name=${n}]:checked`);return r?+r.value:-1};
+function hypForm(){
+ const z=rIdx(S.pos[T().s]);
+ M(`<p class="eyebrow">Hypothèse de ${esc(T().n)}</p><h3>« Je soupçonne… dans ${ROOMS[z].n}, avec… »</h3><p class="sub">Choisissez un suspect et une faute. Le lieu est forcément la pièce où vous êtes. Astuce : soupçonner une carte que vous avez vous-mêmes permet de tester les deux autres.</p><fieldset><legend>Le suspect</legend>${chips('hs',SUS.map(s=>s.n),SUS.map(s=>s.c))}</fieldset><fieldset><legend>La faute professionnelle</legend>${chips('he',lv().err.map(e=>e.n))}</fieldset><p class="err" id="hm"></p><button class="btn" data-a="sus">Soupçonner</button>`);
+}
+function suspect(){
+ const s=pick('hs'),e=pick('he');
+ if(s<0||e<0){mb.querySelector('#hm').textContent='Choisissez un suspect ET une faute.';return}
+ const t=T(),z=rIdx(S.pos[t.s]);
+ S.pos[s]='r'+z;S.opos[e]=z;
+ S.teams.forEach((o,i)=>{if(o.s===s&&i!==S.turn)o.pulled=true});
+ const txt=`<b>${esc(t.n)}</b> soupçonne ${SUS[s].n}, dans ${ROOMS[z].n}, avec « ${esc(lv().err[e].n)} ».`;
+ S.phase='after';
+ const order=[];for(let k=1;k<S.teams.length;k++)order.push((S.turn+k)%S.teams.length);
+ if(S.mode==='tb'){
+  S.pendTxt=txt;render();
+  M(`<p class="eyebrow">Réfutation</p><h3>${txt}</h3><p>Chacune son tour, <b>dans l’ordre ci-dessous</b>, les équipes regardent leurs cartes. La première qui possède <b>${SUS[s].n}</b>, <b>${ROOMS[z].n}</b> ou <b>${esc(lv().err[e].n)}</b> montre discrètement <b>une seule</b> de ces cartes à ${esc(t.n)}. Les autres n’ont rien à faire.</p><p class="sub">Ordre : ${order.map(i=>esc(S.teams[i].n)).join(' → ')}</p><p><b>Quelle équipe a montré une carte ?</b></p><div>${order.map(i=>`<button class="btn ghost" data-a="ref" data-v="${i}">${esc(S.teams[i].n)}</button>`).join('')}<button class="btn" data-a="ref" data-v="-1">Personne</button></div>`);
+  return;
+ }
+ const ids=['s'+s,'e'+e,'z'+z];let by=-1,card=null;
+ for(const i of order){const m=S.teams[i].cards.filter(c=>ids.includes(c));if(m.length){by=i;card=m[rnd(m.length)];break}}
+ if(by<0){S.log.unshift(txt+' Personne ne réfute.');render();M(`<h3>Personne ne peut réfuter !</h3><p>Aucune autre équipe ne possède ces cartes. Elles sont peut-être dans le dossier… ou dans votre propre main.</p><button class="btn" data-a="afterhyp">Continuer</button>`);return}
+ S.log.unshift(txt+` ${esc(S.teams[by].n)} a montré une carte.`);
+ if(S.auto)t.notes[card]='vu:'+S.teams[by].n;
+ render();
+ gate(S.turn,'Réponse à votre hypothèse',()=>M(`<h3>${esc(S.teams[by].n)} vous montre :</h3><div class="cards">${cardH(card)}</div><p class="sub">Cette carte n’est donc pas dans le dossier.${S.auto?' Elle est cochée dans votre carnet.':' Notez-la dans votre carnet.'}</p><button class="btn" data-a="afterhyp">Cacher</button>`));
+}
+function afterHyp(){
+ if(!S.bonus){M0();return}
+ S.bonus=false;save();
+ const t=T(),others=S.teams.map((x,i)=>i).filter(i=>i!==S.turn);
+ M(`<p class="eyebrow">Bonus expert</p><h3>Choisissez l’équipe qui doit vous montrer une carte</h3><p>${S.mode==='tb'?'L’équipe choisie montre discrètement à '+esc(t.n)+' <b>une carte de son choix</b>.':'Le jeu vous montrera une carte au hasard de cette équipe.'}</p><div>${others.map(i=>`<button class="btn ghost" data-a="bonus" data-v="${i}">${esc(S.teams[i].n)}</button>`).join('')}</div>`);
+}
+function bonus(v){
+ const t=T(),o=S.teams[v];
+ S.log.unshift(`<b>${esc(t.n)}</b> utilise son bonus expert : ${esc(o.n)} lui montre une carte.`);render();
+ if(S.mode==='tb'){M0();return}
+ const pool=o.cards.filter(c=>!(t.notes[c]||'').startsWith('vu:')&&t.notes[c]!=='main'),list=pool.length?pool:o.cards;
+ if(!list.length){M(`<p>${esc(o.n)} n’a aucune carte.</p><button class="btn" data-a="close">Fermer</button>`);return}
+ const card=list[rnd(list.length)];if(S.auto)t.notes[card]='vu:'+o.n;save();
+ gate(S.turn,'Bonus expert',()=>M(`<h3>${esc(o.n)} vous montre :</h3><div class="cards">${cardH(card)}</div><button class="btn" data-a="close">Cacher</button>`));
+}
+
+/* ---------- carnet (tablette) ---------- */
+function notebook(){
+ const t=T();
+ const sec=(k,title,arr)=>`<div><h4>${title}</h4><table class="nb">${arr.map((nm,i)=>{const id=k+i,v=t.notes[id]||'',auto=v==='main'||v.startsWith('vu:');
+  const lab=v==='main'?'En main':auto?'Vu : '+esc(v.slice(3)):v==='x'?'Innocent':v==='?'?'Soupçon ?':'—';
+  return `<tr class="${auto||v==='x'?'off':''}"><td>${esc(nm)}</td><td style="text-align:right"><button class="mk${v==='?'?' q':v==='x'?' x':''}" data-a="note" data-v="${id}"${auto?' disabled':''}>${lab}</button></td></tr>`}).join('')}</table></div>`;
+ M(`<p class="eyebrow">Carnet de détective</p><h3>${esc(t.n)}</h3><p class="sub">Vos cartes en main :</p><div class="cards sm">${t.cards.map(cardH).join('')}</div><p class="sub">Touchez une case pour noter : Innocent → Soupçon ? → vide. Les indices résolus sont listés dans le tableau de bord.</p><div class="nbg">${sec('s','Suspects',SUS.map(s=>s.n))}${sec('e','Fautes',lv().err.map(e=>e.n))}${sec('z','Lieux',ROOMS.map(z=>z.n))}</div><p></p><button class="btn" data-a="close">Fermer le carnet</button>`);
+}
+
+/* ---------- accusation + plaidoirie ---------- */
+function accForm(){
+ M(`<p class="eyebrow">Accusation finale · ${esc(T().n)}</p><h3>« J’accuse… »</h3><p class="warn">Attention : une accusation fausse élimine votre équipe. N’accusez que si vous êtes sûrs des trois cartes.</p><p class="sub">Étapes : 1. choisir le trio → 2. choisir l’action corrective → 3. plaider 1 minute → 4. ouverture du dossier.</p><fieldset><legend>Le suspect</legend>${chips('as',SUS.map(s=>s.n),SUS.map(s=>s.c))}</fieldset><fieldset><legend>La faute professionnelle</legend>${chips('ae',lv().err.map(e=>e.n))}</fieldset><fieldset><legend>Le lieu</legend>${chips('az',ROOMS.map(z=>z.n))}</fieldset><p class="err" id="am"></p><button class="btn" data-a="acc2">Étape suivante : l’action corrective</button><button class="btn ghost" data-a="close">Annuler</button>`);
+}
+function acc2(){
+ const s=pick('as'),e=pick('ae'),z=pick('az');
+ if(s<0||e<0||z<0){mb.querySelector('#am').textContent='Choisissez les trois éléments : suspect, faute et lieu.';return}
+ S.ac={s,e,z,o:sh([0,1,2,3])};
+ const er=lv().err[e];
+ M(`<div class="qcard"><p class="eyebrow">Étape 2 · avant d’ouvrir le dossier</p><h3>Quelle action corrective proposez-vous contre « ${esc(er.n)} » ?</h3><div>${S.ac.o.map((k,j)=>`<button class="opt" data-a="rem" data-v="${j}">${esc(er.a[k])}</button>`).join('')}</div></div>`);
+}
+const ORAL=["Le trio est annoncé clairement (qui, où, quelle faute)","Les preuves sont citées (indices analysés, cartes vues)","L’action corrective est expliquée et justifiée","Le vocabulaire professionnel est adapté","Expression : voix, posture, respect du temps"];
+function rem(v){
+ const t=T(),a=S.ac,er=lv().err[a.e],ok=a.o[v]===0;
+ rec(t,'R',ok);
+ if(!ok){S.log.unshift(`<b>${esc(t.n)}</b> a tenté une accusation irrecevable (mauvaise action corrective).`);S.phase='after';render();M(`<p class="verdict no">Accusation irrecevable</p><div class="ans"><p style="margin:0">L’action corrective attendue était : <b>${esc(er.a[0])}</b></p></div><p></p><p>Le dossier reste scellé. Votre équipe reste en jeu et pourra réessayer à un prochain tour.</p><button class="btn" data-a="end">Fin du tour</button>`);return}
+ M(`<p class="eyebrow">Étape 3 · plaidoirie</p><h3>${esc(t.n)}, vous avez 1 minute pour convaincre</h3><p>Le porte-parole explique devant la classe : <b>qui</b>, <b>où</b>, <b>quelle faute</b>, <b>pourquoi</b> (quelles preuves) et <b>quelle action corrective</b>.</p><div class="tmw"><span class="tm" id="tm">1:00</span><button class="btn gold" data-a="chrono">Démarrer le chrono</button></div><h4>Grille du professeur (facultative)</h4><table class="st og">${ORAL.map((c,i)=>`<tr><td>${c}</td><td class="n"><select id="o${i}" aria-label="${c}"><option value="">–</option><option value="0">0</option><option value="1">1</option><option value="2">2</option></select></td></tr>`).join('')}</table><button class="btn" data-a="oral">Étape 4 : ouvrir le dossier</button>`);
+}
+function chrono(){
+ let n=60;const el=mb.querySelector('#tm');if(timer)clearInterval(timer);
+ timer=setInterval(()=>{n--;if(el)el.textContent=n>0?`0:${String(n).padStart(2,'0')}`:'Temps écoulé !';if(n<=0){clearInterval(timer);timer=null}},1000);
+}
+function oral(){
+ const t=T(),a=S.ac,vals=ORAL.map((c,i)=>mb.querySelector('#o'+i).value);
+ if(vals.some(v=>v!=='')){t.oral=vals.reduce((s,v)=>s+(+v||0),0);S.log.unshift(`Plaidoirie de <b>${esc(t.n)}</b> : ${t.oral}/10.`)}
+ if(a.s===S.sol.s&&a.e===S.sol.e&&a.z===S.sol.z){over(S.turn);return}
+ wrong(t);
+}
+function wrong(t){
+ t.elim=true;S.log.unshift(`<b>${esc(t.n)}</b> a accusé à tort et quitte l’enquête.`);render();
+ if(S.teams.every(x=>x.elim)){over(null);return}
+ M(`<p class="verdict no">Accusation fausse</p><p>Le trio ne correspond pas au dossier. ${esc(t.n)} quitte l’enquête mais continue à montrer ses cartes quand on le lui demande.${S.mode==='tb'?' Le professeur ne montre pas l’enveloppe : la partie continue.':''}</p><button class="btn" data-a="end">Continuer</button>`);
+}
+
+/* ---------- fin : solution, bilan, débriefing ---------- */
+function statsH(){
+ const codes=[...new Set(S.teams.flatMap(t=>Object.keys(t.cm)))].sort();
+ const head=`<tr><th>Compétence</th>${S.teams.map(t=>`<th>${esc(t.n)}</th>`).join('')}</tr>`;
+ const rows=codes.map(c=>`<tr><td><b>${esc(c)}</b> ${esc(compL(c))}</td>${S.teams.map(t=>{const x=t.cm[c];return `<td class="n">${x?x[0]+' / '+x[1]:'—'}</td>`}).join('')}</tr>`).join('');
+ const tot=`<tr><td><b>Total des réponses justes</b></td>${S.teams.map(t=>`<td class="n"><b>${t.ok} / ${t.tot}</b></td>`).join('')}</tr><tr><td><b>Plaidoirie</b></td>${S.teams.map(t=>`<td class="n">${t.oral===null?'—':t.oral+' / 10'}</td>`).join('')}</tr>`;
+ return `<div class="scroll"><table class="st"><thead>${head}</thead><tbody>${rows}${tot}</tbody></table></div>`;
+}
+function bilanTxt(){
+ const L=lv(),codes=[...new Set(S.teams.flatMap(t=>Object.keys(t.cm)))].sort();
+ return `Enquête en rayon – ${L.full}\nSolution : ${SUS[S.sol.s].n} / ${L.err[S.sol.e].n} / ${ROOMS[S.sol.z].n}\n\n`+S.teams.map(t=>`${t.n} : ${t.ok}/${t.tot} réponses justes${t.oral===null?'':' – plaidoirie '+t.oral+'/10'}\n`+codes.filter(c=>t.cm[c]).map(c=>`  - ${c} ${compL(c)} : ${t.cm[c][0]}/${t.cm[c][1]}`).join('\n')).join('\n\n');
+}
+function debrief(){
+ const L=lv();
+ M(`<p class="eyebrow">Débriefing · ${L.short}</p><h3>Les 6 fautes professionnelles et leurs corrections</h3><p class="sub">À recopier ou à commenter avec la classe : pour chaque faute, le document qui permettait de la repérer et l’action corrective.</p><div class="scroll"><table class="st"><thead><tr><th>Faute</th><th>Document indice</th><th>Ce qu’il fallait repérer</th><th>Action corrective</th></tr></thead><tbody>${L.err.map((e,i)=>`<tr${i===S.sol.e?' class="hl"':''}><td><b>${esc(e.n)}</b>${i===S.sol.e?'<br><small>(la faute du dossier)</small>':''}</td><td>${e.doc.ti}</td><td>${e.doc.q.xa}</td><td>${esc(e.a[0])}</td></tr>`).join('')}</tbody></table></div><button class="btn" data-a="overback">Retour au bilan</button>`);
+}
+function over(w){
+ S.over=true;S.win=w;save();
+ const L=lv(),sol=S.sol;
+ M(`<p class="eyebrow">${w===null?'Fin de l’enquête':'Affaire résolue'}</p><h3>${w===null?'Le dossier est ouvert':esc(S.teams[w].n)+' a résolu l’affaire !'}</h3><p>C’était <b>${SUS[sol.s].n}</b>, dans <b>${ROOMS[sol.z].n}</b>, avec « <b>${esc(L.err[sol.e].n)}</b> ».${S.mode==='tb'?' Le professeur peut ouvrir l’enveloppe pour le montrer.':''}</p><div class="cards reveal">${cardH('s'+sol.s)}${cardH('e'+sol.e)}${cardH('z'+sol.z)}</div><div class="ans"><p style="margin:0"><b>Action corrective :</b> ${esc(L.err[sol.e].a[0])}</p></div><h4>Bilan par compétence du référentiel</h4>${statsH()}<button class="btn" data-a="debrief">Débriefing des 6 fautes</button><button class="btn ghost" data-a="copy">Copier le bilan</button><button class="btn ghost" data-a="new">Nouvelle partie</button><p class="sub" id="cm"></p>`);
+}
+
+/* ---------- espace professeur ---------- */
+let profLv='cap';
+function prof(){
+ const all=myQ(),L=LV[profLv],list=all[profLv]||[];
+ M(`<p class="eyebrow">Espace professeur</p><h3>Mes cartes Compétence</h3><p class="sub">Vos questions sont mélangées aux autres pendant la partie du niveau choisi. Elles sont enregistrées dans ce navigateur : utilisez « Copier » pour les sauvegarder ou les transférer sur un autre ordinateur.</p>
+ <div>${Object.entries(LV).map(([k,l])=>`<button class="btn ${k===profLv?'':'ghost'}" data-a="plv" data-v="${k}">${l.short}</button>`).join('')}</div>
+ <h4>Mes questions ${L.short} (${list.length})</h4>${list.length?`<ol class="myq">${list.map((q,i)=>`<li>${esc(q.t)} <span class="sub">(${esc(q.c)}${q.e?', expert':''})</span> <button class="mk" data-a="pdel" data-v="${i}">Supprimer</button></li>`).join('')}</ol>`:'<p class="sub">Aucune question pour l’instant.</p>'}
+ <h4>Ajouter une question</h4><div class="pf">
+ <label for="pc">Compétence visée</label><select id="pc">${Object.entries(L.comp).map(([c,l])=>`<option value="${c}">${c} · ${l}</option>`).join('')}</select>
+ <label for="pt">Question ou mise en situation</label><textarea id="pt" rows="2"></textarea>
+ <label for="pa0">Bonne réponse</label><input id="pa0">
+ <label for="pa1">Mauvaise réponse 1</label><input id="pa1">
+ <label for="pa2">Mauvaise réponse 2</label><input id="pa2">
+ <label for="pa3">Mauvaise réponse 3</label><input id="pa3">
+ <label for="px">Explication affichée après la réponse</label><textarea id="px" rows="2"></textarea>
+ <label class="chk"><input type="checkbox" id="pe"> Carte Expert (plus difficile, avec bonus)</label>
+ <p class="err" id="pm"></p><button class="btn" data-a="padd">Ajouter la question</button></div>
+ <h4>Copier / importer toutes mes questions</h4><textarea id="pio" rows="3" aria-label="Mes questions au format texte">${esc(JSON.stringify(all))}</textarea><div><button class="btn ghost" data-a="pcopy">Copier</button><button class="btn ghost" data-a="pimp">Importer le texte collé</button></div><p class="sub" id="pim"></p><button class="btn" data-a="close">Fermer</button>`);
+}
+function padd(){
+ const g=id=>mb.querySelector('#'+id).value.trim();
+ const q={c:g('pc'),t:g('pt'),a:[g('pa0'),g('pa1'),g('pa2'),g('pa3')],x:g('px')};
+ if(mb.querySelector('#pe').checked)q.e=1;
+ if(!q.t||q.a.some(x=>!x)){mb.querySelector('#pm').textContent='Remplissez la question et les quatre réponses.';return}
+ const all=myQ();(all[profLv]=all[profLv]||[]).push(q);setMyQ(all);prof();
+}
+
+/* ---------- rendu ---------- */
+const HELP={
+ start:t=>t.pulled&&inRoom(S.pos[t.s])?'Votre suspect a été convoqué dans cette pièce : vous pouvez y rester pour agir (bouton « Agir dans cette pièce »), ou vous déplacer.':S.move==='direct'?'Cliquez « Choisir une pièce », puis cliquez sur le plateau la pièce où votre équipe veut enquêter.':'Cliquez « Lancer les dés ». Les cases que vous pouvez atteindre s’éclairent : cliquez une case du couloir ou une pièce qui brille.',
+ move:()=>S.move==='direct'?'Cliquez sur le plateau la pièce (qui brille) où vous voulez aller.':'Cliquez une case éclairée du couloir, ou une pièce qui brille pour y entrer (entrer arrête le déplacement).',
+ room:()=>'Choisissez UNE action dans la fenêtre : fouiller la pièce, ou tirer une carte Compétence / Expert.',
+ doc:()=>'Lisez le document en entier, comparez les valeurs, puis choisissez ce qu’il révèle.',
+ q:()=>'Le lecteur lit la carte, l’équipe discute 30 secondes, le porte-parole clique la réponse.',
+ hyp:()=>'Bonne réponse ! Cliquez « Formuler l’hypothèse » et choisissez un suspect et une faute.',
+ after:t=>inRoom(S.pos[t.s])?'Votre action est terminée. Si vous êtes sûrs du trio, cliquez « J’accuse ! ». Sinon, cliquez « Terminer le tour ».':'Vous êtes dans un couloir : pas d’action possible. Cliquez « Terminer le tour ».'};
+function render(){
+ const t=T(),me=S.pos[t.s],mv=S.phase==='move';
+ let h='';
+ for(let y=0;y<N;y++)for(let x=0;x<N;x++){
+  if(G[y][x]!==-1)continue;
+  const k=x+','+y,d=DOOR[k],st=START[k],who=S.pos.indexOf(k),r=mv&&(k in S.reach);
+  const cls='c'+(d?' '+d[0].side:'')+(st!==undefined?' st':'')+(r?' rc':'');
+  const pawn=who>=0?`<span class="pawn${who===t.s?' me':''}" style="--c:${SUS[who].c}" title="${SUS[who].n}"></span>`:'';
+  h+=r?`<button class="${cls}" style="grid-area:${y+1}/${x+1}${st!==undefined?';--c:'+SUS[st].c:''}" data-a="go" data-v="${k}" aria-label="Case à ${S.reach[k]} pas">${pawn}</button>`
+      :`<div class="${cls}" style="grid-area:${y+1}/${x+1}${st!==undefined?';--c:'+SUS[st].c:''}">${pawn}</div>`;
+ }
+ ROOMS.forEach((rm,i)=>{
+  const rk='r'+i,r=mv&&(rk in S.reach),ind=S.ind[i];
+  const pw=SUS.map((s,j)=>S.pos[j]===rk?`<span class="pawn${j===t.s?' me':''}" style="--c:${s.c}" title="${s.n}"></span>`:'').join('');
+  const tk=S.opos.map((z,e)=>z===i?`<span class="tok" title="${esc(lv().err[e].n)}">${ico(ERRI[S.level][e])}</span>`:'').join('');
+  const ps=PASS[i]!==undefined?`<span class="sp ${PCORNER[i]}">⇄ ${ROOMS[PASS[i]].n}</span>`:'';
+  const bd=`<span class="badge${ind.ok?' ok':''}" title="${ind.ok?'Indice résolu':'Indice à fouiller'}">${ico(ind.ok?'check':'lens')}</span>`;
+  const inner=`<span class="bgi">${ico(rm.i)}</span>${bd}<span class="plq">${rm.n}</span><span class="rp">${pw}${tk}</span>${ps}`;
+  h+=r?`<button class="room rr" style="grid-area:${rm.y+1}/${rm.x+1}/span ${rm.h}/span ${rm.w}" data-a="go" data-v="${rk}" aria-label="Entrer : ${rm.n}">${inner}</button>`
+      :`<div class="room" style="grid-area:${rm.y+1}/${rm.x+1}/span ${rm.h}/span ${rm.w}">${inner}</div>`;
+ });
+ h+=`<div class="ctr" style="grid-area:${CTR.y+1}/${CTR.x+1}/span ${CTR.h}/span ${CTR.w}">${ENV}</div>`;
+ $('#board').innerHTML=h;
+
+ let p=`<p class="eyebrow">Au tour de</p><div class="who">${portrait(t.s)}<div><h2>${esc(t.n)}</h2><p class="sub" style="margin:0">${SUS[t.s].n} · ${posName(me)}</p></div></div>`;
+ p+=`<div class="help"><b>Que faire maintenant ?</b>${(HELP[S.phase]||HELP.after)(t)}</div>`;
+ if(S.phase==='start'){
+  if(t.pulled&&inRoom(me))p+=`<button class="btn full" data-a="stay">Agir dans cette pièce</button>`;
+  p+=S.move==='direct'?`<button class="btn full" data-a="direct">Choisir une pièce</button>`:`<button class="btn full" data-a="roll">Lancer les dés</button>`;
+  if(S.move!=='direct'&&inRoom(me)&&PASS[rIdx(me)]!==undefined)p+=`<button class="btn ghost full" data-a="pass">Passage secret → ${ROOMS[PASS[rIdx(me)]].n}</button>`;
+ }else if(S.phase==='move'){if(S.dice)p+=`<div class="dice">${die(S.dice[0])}${die(S.dice[1])}<b>= ${S.dice[0]+S.dice[1]} cases</b></div>`}
+ else if(S.phase==='room'){p+=`<button class="btn full" data-a="rchoice">Revoir les actions possibles</button>`}
+ else if(S.phase==='doc'){p+=`<button class="btn full" data-a="fouille">Revoir le document</button>`}
+ else if(S.phase==='q'){p+=`<button class="btn full" data-a="reask">Revoir la carte</button>`}
+ else if(S.phase==='hyp'){p+=`<button class="btn full" data-a="hyp">Formuler l’hypothèse</button>`}
+ else if(S.phase==='after'){p+=`<button class="btn full" data-a="end">Terminer le tour</button>`}
+ if(S.mode!=='tb')p+=`<button class="btn ghost full" data-a="nb">Carnet de détective</button>`;
+ if(['start','after','move'].includes(S.phase))p+=`<button class="btn gold full" data-a="acc">J’accuse !</button>`;
+ p+=`<h4>Indices résolus (${S.found.length}/9)</h4>${S.found.length?`<ul class="found">${S.found.map(f=>`<li>${f}</li>`).join('')}</ul>`:'<p class="sub">Aucun pour l’instant. Fouillez les pièces marquées d’une loupe.</p>'}`;
+ p+=`<ul class="teams">${S.teams.map((x,i)=>`<li class="${i===S.turn?'cur':''}${x.elim?' out':''}"><span class="dot" style="--c:${SUS[x.s].c}"></span>${esc(x.n)}<span class="sc">${x.ok}/${x.tot} juste${x.ok>1?'s':''}</span></li>`).join('')}</ul>`;
+ p+=`<h4>Journal</h4><div class="log">${S.log.length?S.log.slice(0,30).map(l=>`<p>${l}</p>`).join(''):'<p>Les hypothèses et les indices s’afficheront ici.</p>'}</div>`;
+ $('#panel').innerHTML=p;
+ save();
+}
+
+/* ---------- actions ---------- */
+const A={
+ start,
+ resume(){S=saved;if(['q','hyp','move','room','doc'].includes(S.phase)){S.phase=S.phase==='move'?'start':(S.phase==='room'?'room':'after');S.dice=null;S.reach={}}showGame();if(S.phase==='room')roomChoice()},
+ hands(){showHand(0)},hand(v){showHand(+v)},
+ prep1,prep2,prep3,
+ go1(){M0();beginTurn()},
+ ungate(){const f=pend;pend=null;if(f)f()},
+ roll,direct,
+ go(v){if(S.phase==='move'&&(v in S.reach))moveTo(v)},
+ pass(){moveTo('r'+PASS[rIdx(S.pos[T().s])])},
+ stay(){T().pulled=false;S.phase='room';render();roomChoice()},
+ rchoice(){roomChoice()},
+ fouille(){if(S.phase==='room'||S.phase==='doc')fouille()},
+ dans(v){if(S.phase==='doc')dans(+v)},
+ qn(){if(S.phase==='room')ask(false)},qx(){if(S.phase==='room')ask(true)},
+ reask(){if(S.cq)M(qHTML())},
+ ans(v){if(S.phase==='q')ans(+v)},
+ hyp(){if(S.phase==='hyp')hypForm()},
+ sus:suspect,afterhyp:afterHyp,bonus(v){bonus(+v)},
+ ref(v){v=+v;S.log.unshift(S.pendTxt+(v<0?' Personne ne réfute.':` ${esc(S.teams[v].n)} a montré une carte.`));render();afterHyp()},
+ close(){M0()},
+ end(){endTurn()},
+ nb(){gate(S.turn,'Carnet de détective',notebook)},
+ note(v){const t=T(),c=t.notes[v]||'';const n=c===''?'x':c==='x'?'?':'';if(n)t.notes[v]=n;else delete t.notes[v];save();notebook()},
+ acc(){if(S.mode==='tb')accForm();else gate(S.turn,'Accusation',accForm)},
+ acc2,rem(v){rem(+v)},chrono,oral,
+ guide(){M(`<h3>Comment jouer</h3>${GUIDE}<button class="btn" data-a="close">J’ai compris</button>`)},
+ dossier(){M(`<p class="eyebrow">Rappel du dossier · ${lv().short}</p><h3>L’affaire du Comptoir</h3><p class="typed">${INC[S.inc]}</p><button class="btn" data-a="close">Fermer</button>`)},
+ reveal(){M(`<h3>Terminer la partie ?</h3><p>Le dossier sera ouvert pour toutes les équipes et le bilan des compétences s’affichera.</p><button class="btn" data-a="revealok">Terminer</button><button class="btn ghost" data-a="close">Annuler</button>`)},
+ revealok(){over(null)},
+ debrief,overback(){over(S.win===undefined?null:S.win)},
+ copy(){const m=mb.querySelector('#cm');try{navigator.clipboard.writeText(bilanTxt()).then(()=>{m.textContent='Bilan copié : collez-le dans votre document de suivi.'},()=>{m.textContent='Copie refusée par le navigateur.'})}catch(e){m.textContent='Copie refusée par le navigateur.'}},
+ new(){try{localStorage.removeItem('eer-v3')}catch(e){}S=null;saved=null;$('#resume').hidden=true;M0();document.body.classList.remove('proj');$('#game').hidden=true;$('#setup').hidden=false;window.scrollTo(0,0)},
+ prof(){prof()},plv(v){profLv=v;prof()},padd,
+ pdel(v){const all=myQ();(all[profLv]||[]).splice(+v,1);setMyQ(all);prof()},
+ pcopy(){const m=mb.querySelector('#pim');try{navigator.clipboard.writeText(mb.querySelector('#pio').value).then(()=>{m.textContent='Copié : collez ce texte dans un document pour le garder.'},()=>{m.textContent='Copie refusée : sélectionnez le texte et faites Ctrl + C.'})}catch(e){m.textContent='Copie refusée : sélectionnez le texte et faites Ctrl + C.'}},
+ pimp(){const m=mb.querySelector('#pim');try{const o=JSON.parse(mb.querySelector('#pio').value);if(!o||typeof o!=='object')throw 0;const clean={};for(const k of Object.keys(LV))if(Array.isArray(o[k]))clean[k]=o[k].filter(q=>q&&typeof q.t==='string'&&Array.isArray(q.a)&&q.a.length===4).map(q=>({c:String(q.c||''),t:String(q.t),a:q.a.map(String),x:String(q.x||''),...(q.e?{e:1}:{})}));setMyQ(clean);prof()}catch(e){m.textContent='Texte non reconnu : collez exactement le texte copié depuis cet écran.'}}
+};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b||b.disabled)return;const f=A[b.dataset.a];if(f)f(b.dataset.v)});
+/*KIT*/
+}
+</script>
+</body>
+</html>
